@@ -37,6 +37,7 @@ body{margin:0;font-family:"Huninn","PingFang TC","Microsoft JhengHei",sans-serif
 .bar{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;z-index:5;max-width:96vw}
 button{font:inherit;font-weight:800;font-size:16px;padding:11px 18px;border-radius:999px;border:3px solid #7a430d;background:linear-gradient(#ffd98a,#f39c2c);color:#5a2d00;cursor:pointer;box-shadow:0 4px 0 #7a430d}
 button:active{transform:translateY(3px);box-shadow:none}
+button.on{background:linear-gradient(#fff0b8,#ff7a1a);color:#fff;text-shadow:0 1px 2px #7a2d00;outline:3px solid #fff3}
 #load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#20351f;font-size:24px;font-weight:800;z-index:9}
 
 #cutin{position:fixed;inset:0;z-index:8;pointer-events:none;overflow:hidden;opacity:0}
@@ -68,6 +69,7 @@ button:active{transform:translateY(3px);box-shadow:none}
 <div class="bar">
 <button data-a="idle">待機</button><button data-a="walk">行走</button><button data-a="attack">普攻</button>
 <button data-a="skill">技能 烈爪連斬</button><button data-a="hurt">受擊</button><button data-a="death">死亡</button>
+<button data-model="chibi" class="on">Q版虎斑</button><button data-model="old">舊版對比</button>
 <button data-w="formation">佈陣</button><button data-w="sun">☀ 熾陽</button><button data-w="rain">🌧 甘霖</button><button data-w="moon">🌙 月霧</button>
 </div>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
@@ -123,6 +125,133 @@ function badge(){
 }
 const lvBadge=badge();lvBadge.position.y=2.62;scene.add(lvBadge);
 
+
+// ---- simplified chibi tiger: big head, thick limbs, flat colour blocks ----
+let modelMode='chibi';
+const chibi=new THREE.Group();scene.add(chibi);const C={};
+{
+ const grad=new THREE.DataTexture(new Uint8Array([90,150,215,255]),4,1,THREE.RedFormat);
+ grad.minFilter=grad.magFilter=THREE.NearestFilter;grad.needsUpdate=true;
+ const mats={};
+ const mat=c=>mats[c]??(mats[c]=new THREE.MeshToonMaterial({color:c,gradientMap:grad}));
+ const outlineMat=new THREE.MeshBasicMaterial({color:0x3a1c08,side:THREE.BackSide});
+ function add(parent,geo,color,pos=[0,0,0],scale=[1,1,1],rot=[0,0,0],outline=true){
+  const m=new THREE.Mesh(geo,mat(color));m.position.set(...pos);m.scale.set(...scale);m.rotation.set(...rot);
+  m.castShadow=true;parent.add(m);
+  if(outline){const o=new THREE.Mesh(geo,outlineMat);o.position.copy(m.position);o.rotation.copy(m.rotation);
+   o.scale.set(scale[0]*1.045,scale[1]*1.045,scale[2]*1.045);parent.add(o);}
+  return m;
+ }
+ const sph=new THREE.SphereGeometry(1,28,20),box=new THREE.BoxGeometry(1,1,1),
+       cone=new THREE.ConeGeometry(1,1,20),cyl=new THREE.CylinderGeometry(1,1,1,24),
+       cap=new THREE.CapsuleGeometry(1,1,8,18),tor=new THREE.TorusGeometry(1,.16,10,36);
+ const OR=0xf28a24,OR2=0xd96a12,CRM=0xfff0d2,RED=0xb92f1d,RED2=0x8f1f16,GOLD=0xf4b83d,GOLD2=0xffd968,DARK=0x3a1c08,PNK=0xe88a7a,WHT=0xffffff;
+ // flame cape behind body: layered flattened cones, red/orange/gold
+ C.cape=new THREE.Group();C.cape.position.set(0,1.34,-.34);chibi.add(C.cape);
+ [[RED,.78,1.42,-.10],[0xe85a12,.64,1.28,-.04],[GOLD,.48,1.08,.02]].forEach(([c,w,h,z],i)=>{
+  add(C.cape,cone,c,[0,-h/2+.08,z],[w,h,.13],[0,0,Math.PI]);
+  add(C.cape,cone,i?GOLD:0xe85a12,[-w*.62,-h*.42,z+.01],[.20,h*.62,.10],[0,0,Math.PI-.28]);
+  add(C.cape,cone,i?RED2:OR,[w*.62,-h*.42,z+.01],[.20,h*.62,.10],[0,0,Math.PI+.28]);
+ });
+ // tail: thick curved tube with dark rings + cream tip
+ C.tail=new THREE.Group();C.tail.position.set(.28,.72,-.28);chibi.add(C.tail);
+ const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(0,0,0),new THREE.Vector3(.34,-.08,-.28),new THREE.Vector3(.58,.18,-.42),new THREE.Vector3(.52,.55,-.34)]);
+ add(C.tail,new THREE.TubeGeometry(curve,24,.105,12),OR);
+ [.25,.5,.75].forEach(t=>{const pt=curve.getPoint(t);add(C.tail,sph,DARK,[pt.x,pt.y,pt.z],[.115,.115,.115],[0,0,0],false);});
+ const tip=curve.getPoint(1);add(C.tail,sph,CRM,[tip.x,tip.y,tip.z],[.14,.17,.14]);
+ // legs / boots (thick, short)
+ function leg(side){
+  const g=new THREE.Group();g.position.set(.25*side,.78,0);chibi.add(g);
+  add(g,cap,OR,[0,-.25,0],[.19,.24,.19]);
+  add(g,box,DARK,[0,-.34,.13],[.30,.07,.08],[.2,0,side*.25],false);
+  add(g,sph,RED,[0,-.58,.08],[.24,.17,.30]);                 // boot
+  add(g,box,GOLD,[0,-.49,.08],[.42,.10,.48]);                  // boot trim
+  [-.13,0,.13].forEach(x=>add(g,cone,WHT,[x,-.66,.40],[.055,.20,.055],[1.85,0,0])); // toe claws
+  return g;
+ }
+ C.legL=leg(-1);C.legR=leg(1);
+ // torso armour: red body, gold chest, sun emblem
+ C.torso=new THREE.Group();C.torso.position.y=.78;chibi.add(C.torso);
+ add(C.torso,sph,RED,[0,.34,0],[.55,.52,.43]);
+ add(C.torso,sph,GOLD,[0,.40,.25],[.43,.42,.24]);
+ add(C.torso,sph,RED2,[0,.18,.34],[.34,.27,.15]);
+ add(C.torso,tor,GOLD2,[0,.55,.38],[.34,.34,.34],[0,0,0],false);
+ // sun emblem: gold disc + 8 rays
+ const sunG=new THREE.Group();sunG.position.set(0,.42,.52);C.torso.add(sunG);
+ add(sunG,cyl,GOLD2,[0,0,0],[.17,.055,.17],[Math.PI/2,0,0]);
+ add(sunG,cyl,0xff8a1a,[0,0,.035],[.105,.04,.105],[Math.PI/2,0,0],false);
+ for(let i=0;i<8;i++){const a=i/8*Math.PI*2;
+  add(sunG,cone,GOLD,[Math.cos(a)*.255,Math.sin(a)*.255,0],[.055,.17,.045],[0,0,a-Math.PI/2]);}
+ add(C.torso,cyl,DARK,[0,.02,0],[.50,.13,.40]);               // belt
+ add(C.torso,box,GOLD2,[0,.02,.42],[.20,.15,.06]);             // buckle
+ [-.34,-.12,.12,.34].forEach((x,i)=>add(C.torso,box,i%2?RED:GOLD,[x,-.18,.25],[.20,.34,.07],[.18,0,(i-1.5)*.10])); // skirt plates
+ // arms: thick orange, gold pauldrons, big paws, long claws
+ function arm(side){
+  const g=new THREE.Group();g.position.set(.52*side,1.34,0);chibi.add(g);
+  add(g,sph,GOLD,[.05*side,.06,0],[.27,.23,.27]);              // pauldron
+  add(g,sph,RED,[.10*side,.13,.08],[.18,.13,.18]);
+  add(g,cap,OR,[.10*side,-.34,0],[.185,.27,.185],[0,0,side*.22]);
+  add(g,box,DARK,[.16*side,-.38,.14],[.26,.07,.07],[0,0,side*.5],false); // stripe
+  add(g,cyl,GOLD,[.17*side,-.58,0],[.20,.13,.20],[0,0,side*.22]);        // wrist guard
+  add(g,sph,OR2,[.20*side,-.76,.05],[.23,.21,.23]);            // paw
+  [-.13,0,.13].forEach(x=>add(g,cone,WHT,[.20*side+x,-.94,.20],[.052,.34,.052],[2.25,0,x*1.4])); // long claws
+  return g;
+ }
+ C.armL=arm(-1);C.armR=arm(1);
+ // big head
+ C.head=new THREE.Group();C.head.position.y=1.86;chibi.add(C.head);
+ add(C.head,sph,OR,[0,0,0],[.62,.55,.54]);
+ add(C.head,sph,CRM,[-.34,-.24,.34],[.27,.22,.22]);add(C.head,sph,CRM,[.34,-.24,.34],[.27,.22,.22]); // cheeks
+ add(C.head,sph,CRM,[0,-.27,.43],[.30,.20,.20]);               // muzzle
+ [-1,1].forEach(side=>{
+  add(C.head,cone,OR,[.42*side,.48,-.02],[.24,.42,.16],[0,0,-side*.28]);       // ear
+  add(C.head,cone,PNK,[.42*side,.46,.10],[.12,.24,.06],[0,0,-side*.28],false); // inner ear
+  add(C.head,sph,DARK,[.25*side,.10,.50],[.085,.115,.055],[0,0,0],false);      // eye
+  add(C.head,sph,WHT,[.225*side,.15,.545],[.028,.035,.02],[0,0,0],false);      // highlight
+  add(C.head,box,DARK,[.27*side,.27,.50],[.30,.075,.05],[0,0,-side*.48],false); // fierce brow
+  add(C.head,box,DARK,[.52*side,-.08,.34],[.26,.07,.05],[0,side*.5,side*.35],false); // cheek stripe
+  add(C.head,box,DARK,[.55*side,-.28,.28],[.22,.065,.05],[0,side*.5,-side*.2],false);
+  add(C.head,cone,WHT,[.13*side,-.42,.56],[.045,.16,.045],[Math.PI,0,0],false); // fang
+ });
+ add(C.head,cone,0xc94f4f,[0,-.18,.62],[.085,.11,.06],[1.35,0,0],false);        // nose
+ add(C.head,tor,DARK,[0,-.34,.58],[.14,.14,.14],[0,0,Math.PI],false);           // mouth arc
+ [-.16,0,.16].forEach((x,i)=>add(C.head,box,DARK,[x,.43-i%2*.05,.43],[.075,.30,.05],[.35,0,x*.8],false)); // forehead stripes
+ add(C.head,tor,GOLD,[0,-.52,.10],[.42,.42,.42],[1.25,0,0],false);              // collar
+ chibi.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+}
+function setModel(mode){
+ modelMode=mode;chibi.visible=mode==='chibi';if(tiger)tiger.visible=mode==='old';
+ document.querySelectorAll('[data-model]').forEach(b=>b.classList.toggle('on',b.dataset.model===mode));
+}
+function poseChibi(t){
+ if(!chibi.visible)return;
+ chibi.position.set(0,Math.abs(Math.sin(t*2.4))*.035,0);chibi.rotation.set(0,Math.sin(t*.8)*.08,0);
+ C.head.rotation.set(Math.sin(t*1.8)*.05,Math.sin(t*.9)*.16,Math.sin(t*2.4)*.035);
+ C.armL.rotation.set(Math.sin(t*2.4)*.14,0,.16);C.armR.rotation.set(-Math.sin(t*2.4)*.14,0,-.16);
+ C.legL.rotation.x=0;C.legR.rotation.x=0;C.torso.rotation.x=Math.sin(t*2.4)*.035;
+ C.tail.rotation.y=Math.sin(t*2.8)*.38;C.cape.rotation.x=.06+Math.sin(t*2.1)*.07;C.cape.rotation.y=Math.sin(t*1.6)*.06;
+ if(action==='walk'){const s=Math.sin(t*7.5);
+  C.legL.rotation.x=s*.8;C.legR.rotation.x=-s*.8;C.armL.rotation.x=-s*.7;C.armR.rotation.x=s*.7;
+  chibi.position.y=Math.abs(Math.cos(t*7.5))*.08;chibi.position.z=Math.sin(t*1.8)*.5;
+  chibi.rotation.y=Math.cos(t*1.8)>0?0:Math.PI;C.cape.rotation.x=.28;
+ }else if(action==='attack'||action==='skill'){
+  const dur=action==='skill'?1.15:.72,k=(actionT%dur)/dur;
+  const wind=k<.32?ease(k/.32):1,lunge=k<.32?0:Math.sin(Math.min(1,(k-.32)/.4)*Math.PI);
+  C.armR.rotation.set(-2.5*wind+3.0*lunge,0,-.55*wind);C.torso.rotation.y=-.55*wind+1.05*lunge;
+  C.legL.rotation.x=-.55*lunge;C.legR.rotation.x=.5*lunge;C.head.rotation.x=.18*lunge;
+  chibi.position.z=lunge*(action==='skill'?1.0:.68);chibi.position.y=Math.sin(k*Math.PI)*.17;
+  C.cape.rotation.x=.12+lunge*.55;
+  if(action==='skill'){C.armL.rotation.set(-2.3*wind+2.7*lunge,0,.55*wind);chibi.rotation.y=lunge*6.28;}
+ }else if(action==='hurt'){const s=Math.sin(Math.min(1,actionT/.7)*Math.PI);
+  chibi.position.z=-s*.42;chibi.rotation.x=-s*.2;C.armL.rotation.z=.9*s;C.armR.rotation.z=-.9*s;C.head.rotation.x=-s*.45;
+ }else if(action==='death'){const k=ease(Math.min(1,actionT/1.1));
+  chibi.rotation.x=-k*1.42;chibi.position.y=k*.25;chibi.position.z=-k*.45;
+  C.armL.rotation.z=k*1.2;C.armR.rotation.z=-k*1.2;
+ }else if(action==='react'){const k=actionT/.85;if(k<1){const s=Math.sin(k*Math.PI);
+  chibi.position.y=s*.44;chibi.rotation.y=k*6.28;C.armL.rotation.z=.3+s*2.3;C.armR.rotation.z=-.3-s*2.3;}}
+ lvBadge.position.set(chibi.position.x,2.72+chibi.position.y,chibi.position.z);
+}
+
 // ---- tiger ----
 const parts=await Promise.all([0,1,2,3,4,5].map(i=>fetch("tiger_part"+i+".txt").then(r=>r.text())));
 const B64=parts.join("").trim();
@@ -175,7 +304,7 @@ new GLTFLoader().parse(bin.buffer,'',gltf=>{
  tiger=new THREE.SkinnedMesh(geo,mat);
  tiger.castShadow=true;tiger.frustumCulled=false;
  tiger.add(bones.hips);tiger.bind(new THREE.Skeleton(names.map(n=>bones[n])));
- scene.add(tiger);
+ scene.add(tiger);tiger.visible=modelMode==='old';
  // sun emblem now painted in texture (v11 repaint)
  // inverted-hull outline (skinned clone)
  const outMat=new THREE.MeshBasicMaterial({color:0x2a1608,side:THREE.BackSide});
@@ -583,14 +712,15 @@ function playSkillCutin(){
 document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{
  if(b.dataset.a==='skill'){playSkillCutin();return;}
  action=b.dataset.a;actionT=0;hitDone=false;});
+document.querySelectorAll('[data-model]').forEach(b=>b.onclick=()=>setModel(b.dataset.model));
 document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>setWeather(b.dataset.w));
 // click tiger = reaction
 const ray=new THREE.Raycaster();let downAt=0;
 renderer.domElement.addEventListener('pointerdown',()=>downAt=performance.now());
 renderer.domElement.addEventListener('pointerup',e=>{
- if(performance.now()-downAt>220||!tiger)return;
+ if(performance.now()-downAt>220)return;
  ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1),camera);
- if(ray.intersectObject(tiger).length){action='react';actionT=0;burst(0xffd1e8,26,1.8,2.0);}
+ if(ray.intersectObject(modelMode==='chibi'?chibi:tiger,true).length){action='react';actionT=0;burst(0xffd1e8,26,1.8,2.0);}
 });
 const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
 function pose(t,dt){
@@ -640,6 +770,7 @@ function pose(t,dt){
  lvBadge.position.set(tiger.position.x,2.62+tiger.position.y,tiger.position.z);
  ring.scale.setScalar(1+Math.sin(t*3.2)*.05);ring.rotation.z=t*.7;ring2.rotation.z=-t*.45;
  cell.material.opacity=.15+Math.sin(t*3.2)*.06;
+ poseChibi(t);
  // fx update
  for(let i=fx.children.length-1;i>=0;i--){const m=fx.children[i];m.userData.life+=dt;const L=m.userData.life;
   if(m.isPoints){const p=m.geometry.attributes.position;
