@@ -18,6 +18,15 @@ body{margin:0;font-family:"Huninn","PingFang TC","Microsoft JhengHei",sans-serif
 @keyframes bannerSlide{0%{transform:translateX(105vw)}24%{transform:translateX(0)}72%{transform:translateX(0)}100%{transform:translateX(-105vw)}}
 #freezeDim{position:fixed;inset:0;z-index:3;pointer-events:none;background:radial-gradient(ellipse at center,transparent 42%,rgba(8,8,28,.34));opacity:0;transition:opacity .22s}
 #freezeDim.on{opacity:1}
+#sweep{position:fixed;inset:-20% -60%;z-index:6;pointer-events:none;opacity:0;transform:translateX(-120%) skewX(-18deg)}
+#sweep.go{animation:sweepGo 1.15s cubic-bezier(.22,.9,.24,1) forwards}
+@keyframes sweepGo{0%{transform:translateX(-120%) skewX(-18deg);opacity:0}18%{opacity:.95}100%{transform:translateX(120%) skewX(-18deg);opacity:0}}
+#flash{position:fixed;inset:0;z-index:6;pointer-events:none;opacity:0;mix-blend-mode:screen}
+#flash.go{animation:flashGo .9s ease-out forwards}
+@keyframes flashGo{0%{opacity:0}22%{opacity:.95}100%{opacity:0}}
+#burstCanvas{position:fixed;inset:0;z-index:6;pointer-events:none}
+.shake{animation:shakeGo .45s ease-in-out}
+@keyframes shakeGo{0%,100%{transform:translate(0,0)}20%{transform:translate(5px,-3px)}40%{transform:translate(-5px,3px)}60%{transform:translate(4px,2px)}80%{transform:translate(-3px,-2px)}}
 #vig{position:fixed;inset:0;z-index:3;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(20,10,40,.38) 100%)}
 .card{position:fixed;left:16px;top:16px;width:238px;background:linear-gradient(160deg,rgba(255,248,230,.97),rgba(255,224,165,.95));color:#5a3410;border:4px solid #b96a1b;border-radius:22px;padding:14px 16px;box-shadow:0 10px 30px #0008;z-index:5}
 .card h1{margin:0;font-size:28px}.stars{color:#e8910c;font-size:19px;letter-spacing:3px}
@@ -30,7 +39,7 @@ button:active{transform:translateY(3px);box-shadow:none}
 @media(max-width:700px){.card{width:180px}.card h1{font-size:21px}.hint{display:none}}
 </style></head><body>
 <div class="bg" id="bg-formation"></div><div class="bg on" id="bg-sun"></div><div class="bg" id="bg-rain"></div><div class="bg" id="bg-moon"></div>
-<div id="glow"></div><div id="freezeDim"></div><div id="banner"><div class="panel"><div class="inner"><div class="icon"></div><div class="name"></div><div class="sub"></div></div></div></div><div id="c"></div><div id="vig"></div><div id="load">虎斑大將載入中…</div>
+<div id="glow"></div><div id="sweep"></div><div id="flash"></div><canvas id="burstCanvas"></canvas><div id="freezeDim"></div><div id="banner"><div class="panel"><div class="inner"><div class="icon"></div><div class="name"></div><div class="sub"></div></div></div></div><div id="c"></div><div id="vig"></div><div id="load">虎斑大將載入中…</div>
 <div class="card"><h1>虎斑大將</h1><div class="stars">★★★★★</div><div>Lv.1 · 爪 · 好勝 · 熾陽適性</div>
 <div class="row"><span>生命</span><span>1100</span></div><div class="row"><span>物理攻擊</span><span>120</span></div>
 <div class="row"><span>技能1</span><span>烈爪連斬</span></div><div class="row"><span>技能2</span><span>虎嘯</span></div>
@@ -275,6 +284,32 @@ const WICON={formation:'🏯',sun:'☀',rain:'🌧',moon:'🌙'};
 const WSUB={formation:'佈陣準備',sun:'天氣轉換 · 攻擊上升',rain:'天氣轉換 · 祝福護盾',moon:'天氣轉換 · 回復加速'};
 const WBAN={formation:'linear-gradient(90deg,transparent,rgba(150,105,35,.88) 18%,rgba(255,220,150,.95) 50%,rgba(150,105,35,.88) 82%,transparent)',sun:'linear-gradient(90deg,transparent,rgba(190,70,5,.90) 16%,rgba(255,150,35,.96) 50%,rgba(190,70,5,.90) 84%,transparent)',rain:'linear-gradient(90deg,transparent,rgba(25,90,170,.90) 16%,rgba(105,190,255,.95) 50%,rgba(25,90,170,.90) 84%,transparent)',moon:'linear-gradient(90deg,transparent,rgba(72,52,150,.92) 16%,rgba(155,130,235,.96) 50%,rgba(72,52,150,.92) 84%,transparent)'};
 let firstWeather=true,frozen=false,transitioning=false,virtualT=0;
+// transition particles / sweep / flash / shake (NO ground expanding rings, per Lam)
+const WFX={formation:['#ffe9a8','#fff6d8','#f39c2c'],sun:['#ffb03a','#ff6a12','#ffe9a8'],rain:['#9fd0ff','#3ab6ff','#fff0b8'],moon:['#dfe8ff','#9b82eb','#ffffff']};
+function transitionFx(w){
+ const cols=WFX[w];
+ const sw=document.getElementById('sweep');
+ sw.style.background=`linear-gradient(90deg,transparent,${cols[1]}55 32%,${cols[0]}cc 50%,${cols[2]}88 66%,transparent)`;
+ sw.classList.remove('go');void sw.offsetWidth;sw.classList.add('go');
+ const fl=document.getElementById('flash');
+ fl.style.background=`radial-gradient(ellipse at 50% 42%,${cols[2]}dd,${cols[0]}66 38%,transparent 72%)`;
+ fl.classList.remove('go');void fl.offsetWidth;fl.classList.add('go');
+ const cEl=document.getElementById('c');cEl.classList.remove('shake');void cEl.offsetWidth;cEl.classList.add('shake');
+ // two-stage particle burst on overlay canvas (runs even while battle frozen)
+ const cv=document.getElementById('burstCanvas');cv.width=innerWidth;cv.height=innerHeight;
+ const ctx=cv.getContext('2d');let parts=[];
+ const spawn=n=>{for(let i=0;i<n;i++){const a=Math.random()*6.283,sp=1.5+Math.random()*6.5;
+  parts.push({x:innerWidth/2,y:innerHeight*.55,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-2.2,r:1.5+Math.random()*3.6,c:cols[i%3],life:0,max:55+Math.random()*45});}};
+ spawn(150);setTimeout(()=>spawn(90),260);
+ const tick=()=>{ctx.clearRect(0,0,cv.width,cv.height);ctx.globalCompositeOperation='lighter';
+  parts=parts.filter(pt=>pt.life<pt.max);
+  parts.forEach(pt=>{pt.life++;pt.x+=pt.vx;pt.y+=pt.vy;pt.vy+=.07;pt.vx*=.985;
+   ctx.globalAlpha=Math.max(0,1-pt.life/pt.max);ctx.fillStyle=pt.c;
+   ctx.beginPath();ctx.arc(pt.x,pt.y,pt.r,0,6.283);ctx.fill();});
+  ctx.globalAlpha=1;
+  if(parts.length)requestAnimationFrame(tick);else ctx.clearRect(0,0,cv.width,cv.height);};
+ requestAnimationFrame(tick);
+}
 function setWeather(w){
  if(transitioning&&w!==weather)return;
  const changed=w!==weather||firstWeather;
@@ -296,6 +331,7 @@ function setWeather(w){
   const nm=bn.querySelector('.name');nm.textContent=WNAME[w];nm.style.color=WCOL[w];
   bn.querySelector('.sub').textContent=WSUB[w];
   bn.classList.remove('go');void bn.offsetWidth;bn.classList.add('go');
+  transitionFx(w); // particle burst + sweep + flash + shake kept; ground expanding rings removed
   setTimeout(apply,520); // switch scene behind banner while frozen
   setTimeout(()=>{document.getElementById('freezeDim').classList.remove('on');frozen=false;transitioning=false;},1900);
  }else apply();
