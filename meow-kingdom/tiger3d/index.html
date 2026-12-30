@@ -437,8 +437,9 @@ function transitionFx(w){
 // (3D rain lines lost the right side to camera perspective, so rain streaks
 //  are drawn in screen space, stratified by column so no region is empty)
 rainLayers.forEach(l=>l.visible=false);
+[emberTrails,emberCores,goldDust,moonDust,starGlow,fogLayers].forEach(o=>o.visible=false); // screen-space replaces (uniform whole screen)
 const rainCv=document.getElementById('rainCanvas'),rainCtx=rainCv.getContext('2d');
-let rainOn=false;const rainDrops2d=[];
+let rainOn=false,wxMode='sun';const rainDrops2d=[],sunP=[],moonP=[],fogP=[];
 function sizeRain(){rainCv.width=innerWidth;rainCv.height=innerHeight;}
 sizeRain();
 function seedRain(){
@@ -457,15 +458,68 @@ function seedRain(){
   }
  }
 }
+
 seedRain();
+// stratified seeding: uniform left-to-right incl. edges, like rain v10
+function seedWx(){
+ sunP.length=0;moonP.length=0;fogP.length=0;const cols=72;
+ for(let layer=0;layer<3;layer++){const per=layer===0?5:layer===1?4:3;
+  for(let c=0;c<cols;c++)for(let k=0;k<per;k++){
+   sunP.push({layer,x:(c+Math.random())/cols*innerWidth,y:Math.random()*innerHeight,
+    r:(layer===0?1.4:layer===1?2.4:4.2)*(0.7+Math.random()*0.8),
+    sp:(layer===0?26:layer===1?46:78)*(0.7+Math.random()*0.7),
+    ph:Math.random()*6.28,tw:0.6+Math.random()*1.6,
+    col:Math.random()<0.45?'255,122,18':Math.random()<0.6?'255,210,61':'255,233,168'});
+   moonP.push({layer,x:(c+Math.random())/cols*innerWidth,y:Math.random()*innerHeight,
+    r:(layer===0?1.1:layer===1?1.9:3.2)*(0.7+Math.random()*0.8),
+    sp:(layer===0?9:layer===1?17:30)*(0.7+Math.random()*0.7),
+    ph:Math.random()*6.28,tw:0.5+Math.random()*1.4,
+    col:Math.random()<0.5?'223,232,255':Math.random()<0.6?'205,188,245':'255,255,255'});
+  }}
+ // fog banks: stratified rows across full width, drifting
+ for(let i=0;i<42;i++){const layer=i%3;
+  fogP.push({layer,x:(i%14+Math.random())/14*innerWidth,
+   y:innerHeight*(0.35+0.6*Math.random()),
+   rx:innerWidth*(0.10+layer*0.05)*(0.8+Math.random()*0.6),
+   ry:26+layer*22+Math.random()*26,
+   sp:8+layer*13+Math.random()*10,ph:Math.random()*6.28,
+   a:0.05+layer*0.035});}
+}
+seedWx();
 let rainLast=performance.now();
 function rainTick(now){
  requestAnimationFrame(rainTick);
  const dt=Math.min((now-rainLast)/1000,.05);rainLast=now;
- if(!rainOn){if(rainCv.dataset.dirty){rainCtx.clearRect(0,0,rainCv.width,rainCv.height);delete rainCv.dataset.dirty;}return;}
- rainCv.dataset.dirty=1;
- const W=rainCv.width,H=rainCv.height,slant=-0.16;
+ const W=rainCv.width,H=rainCv.height,slant=-0.16,tSec=now/1000;
  rainCtx.clearRect(0,0,W,H);rainCtx.lineCap='round';
+ if(wxMode==='sun'||wxMode==='moon'){
+  const arr=wxMode==='sun'?sunP:moonP;
+  if(wxMode==='moon'){ // fog banks first (behind dust)
+   for(const f of fogP){f.x+=f.sp*dt;if(f.x-f.rx>W)f.x=-f.rx;
+    const fy=f.y+Math.sin(tSec*0.35+f.ph)*12;
+    const g=rainCtx.createRadialGradient(f.x,fy,0,f.x,fy,f.rx);
+    g.addColorStop(0,'rgba(205,188,245,'+(f.a*(0.8+0.2*Math.sin(tSec*0.5+f.ph)))+')');
+    g.addColorStop(1,'rgba(205,188,245,0)');
+    rainCtx.save();rainCtx.translate(f.x,fy);rainCtx.scale(1,f.ry/f.rx);rainCtx.translate(-f.x,-fy);
+    rainCtx.fillStyle=g;rainCtx.beginPath();rainCtx.arc(f.x,fy,f.rx,0,6.283);rainCtx.fill();rainCtx.restore();}
+  }
+  for(const d of arr){
+   d.y-=d.sp*dt;d.x+=Math.sin(tSec*1.3+d.ph)*22*dt;
+   if(d.y<-14){d.y=H+14;d.x=Math.random()*W;}
+   if(d.x<-20)d.x+=W+40;if(d.x>W+20)d.x-=W+40;
+   const a=(d.layer===0?0.4:d.layer===1?0.65:0.95)*(0.55+0.45*Math.sin(tSec*d.tw*3+d.ph));
+   const trail=d.r*(wxMode==='sun'?7:5);
+   const g=rainCtx.createLinearGradient(d.x,d.y+trail,d.x,d.y);
+   g.addColorStop(0,'rgba('+d.col+',0)');g.addColorStop(1,'rgba('+d.col+','+a+')');
+   rainCtx.strokeStyle=g;rainCtx.lineWidth=d.r*0.9;
+   rainCtx.beginPath();rainCtx.moveTo(d.x,d.y+trail);rainCtx.lineTo(d.x,d.y);rainCtx.stroke();
+   const hg=rainCtx.createRadialGradient(d.x,d.y,0,d.x,d.y,d.r*3.2);
+   hg.addColorStop(0,'rgba('+d.col+','+a+')');hg.addColorStop(1,'rgba('+d.col+',0)');
+   rainCtx.fillStyle=hg;rainCtx.beginPath();rainCtx.arc(d.x,d.y,d.r*3.2,0,6.283);rainCtx.fill();
+  }
+  return;
+ }
+ if(!rainOn)return;
  for(const d of rainDrops2d){
   d.y+=d.sp*dt;d.x+=d.sp*slant*dt;
   if(d.y-d.len>H){d.y=-d.len-Math.random()*40;d.x=Math.random()*W;}
@@ -487,7 +541,7 @@ function setWeather(w){
   document.getElementById('glow').style.background=GLOW[w];
   Object.values(weatherFx).flat().forEach(o=>o.visible=false);
   weatherFx[w].forEach(o=>o.visible=true);
-  rainOn=(w==='rain');rainCv.classList.toggle('on',rainOn);
+  rainOn=(w==='rain');wxMode=w;rainCv.classList.toggle('on',w==='rain'||w==='sun'||w==='moon');
   const L=LIGHT[w];hemi.color.set(L[0]);hemi.intensity=L[1];sun.color.set(L[2]);sun.intensity=L[3];
   ring.material.color.set(w==='sun'?0xffb03a:w==='rain'?0x3ab6ff:w==='moon'?0xd8dcff:0x39e75f);
  };
@@ -604,5 +658,5 @@ function pose(t,dt){
 }
 function loop(){requestAnimationFrame(loop);const rawDt=Math.min(clock.getDelta(),.05);const dt=frozen?0:rawDt;virtualT+=dt;ambientT+=rawDt;updateWeatherFx(ambientT,rawDt);pose(virtualT,dt);if(!frozen)controls.update();renderer.render(scene,camera);}
 loop();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);sizeRain();seedRain();});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);sizeRain();seedRain();seedWx();});
 </script></body></html>
