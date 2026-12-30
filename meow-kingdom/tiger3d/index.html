@@ -2,7 +2,13 @@
 <title>Meow Kingdom 3D 虎斑大將</title>
 <style>
 body{margin:0;font-family:"Huninn","PingFang TC","Microsoft JhengHei",sans-serif;background:#20351f;color:#fff;overflow:hidden}
-#c{position:fixed;inset:0}
+#c{position:fixed;inset:0;z-index:2}
+.bg{position:fixed;inset:-3%;background-size:cover;background-position:center;opacity:0;transition:opacity 1.4s ease;z-index:0;animation:drift 26s ease-in-out infinite alternate;will-change:transform,opacity}
+.bg.on{opacity:1}
+@keyframes drift{from{transform:scale(1.02) translateX(-.6%)}to{transform:scale(1.07) translateX(.6%) translateY(-.8%)}}
+#glow{position:fixed;inset:0;z-index:1;pointer-events:none;mix-blend-mode:screen;animation:breathe 4.5s ease-in-out infinite}
+@keyframes breathe{0%,100%{opacity:.45}50%{opacity:.95}}
+#vig{position:fixed;inset:0;z-index:3;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(20,10,40,.38) 100%)}
 .card{position:fixed;left:16px;top:16px;width:238px;background:linear-gradient(160deg,rgba(255,248,230,.97),rgba(255,224,165,.95));color:#5a3410;border:4px solid #b96a1b;border-radius:22px;padding:14px 16px;box-shadow:0 10px 30px #0008;z-index:5}
 .card h1{margin:0;font-size:28px}.stars{color:#e8910c;font-size:19px;letter-spacing:3px}
 .row{display:flex;justify-content:space-between;border-top:2px dashed #c98a3d;padding:6px 0;font-weight:700}
@@ -13,7 +19,8 @@ button:active{transform:translateY(3px);box-shadow:none}
 #load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#20351f;font-size:24px;font-weight:800;z-index:9}
 @media(max-width:700px){.card{width:180px}.card h1{font-size:21px}.hint{display:none}}
 </style></head><body>
-<div id="c"></div><div id="load">虎斑大將載入中…</div>
+<div class="bg" id="bg-formation"></div><div class="bg on" id="bg-sun"></div><div class="bg" id="bg-rain"></div><div class="bg" id="bg-moon"></div>
+<div id="glow"></div><div id="c"></div><div id="vig"></div><div id="load">虎斑大將載入中…</div>
 <div class="card"><h1>虎斑大將</h1><div class="stars">★★★★★</div><div>Lv.1 · 爪 · 好勝 · 熾陽適性</div>
 <div class="row"><span>生命</span><span>1100</span></div><div class="row"><span>物理攻擊</span><span>120</span></div>
 <div class="row"><span>技能1</span><span>烈爪連斬</span></div><div class="row"><span>技能2</span><span>虎嘯</span></div>
@@ -22,7 +29,7 @@ button:active{transform:translateY(3px);box-shadow:none}
 <div class="bar">
 <button data-a="idle">待機</button><button data-a="walk">行走</button><button data-a="attack">普攻</button>
 <button data-a="skill">技能 烈爪連斬</button><button data-a="hurt">受擊</button><button data-a="death">死亡</button>
-<button data-w="sun">☀ 熾陽</button><button data-w="rain">🌧 甘霖</button><button data-w="moon">🌙 月霧</button>
+<button data-w="formation">佈陣</button><button data-w="sun">☀ 熾陽</button><button data-w="rain">🌧 甘霖</button><button data-w="moon">🌙 月霧</button>
 </div>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
@@ -30,34 +37,23 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 
-const renderer=new THREE.WebGLRenderer({antialias:true});
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setClearColor(0x000000,0);
 renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
 document.getElementById('c').appendChild(renderer.domElement);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fd3e8);scene.fog=new THREE.Fog(0x9fd3e8,14,30);
+const scene=new THREE.Scene();scene.background=null;
 const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);
 camera.position.set(3.4,3.1,6.4);
 const controls=new OrbitControls(camera,renderer.domElement);
 controls.target.set(0,1.05,0);controls.enableDamping=true;controls.maxPolarAngle=1.48;controls.minDistance=3;controls.maxDistance=13;
-scene.add(new THREE.HemisphereLight(0xfff4d6,0x4d7a3a,1.15));
+const hemi=new THREE.HemisphereLight(0xfff4d6,0x4d7a3a,1.15);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffe6b0,2.6);sun.position.set(4,7,3);sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-6;sun.shadow.camera.right=6;sun.shadow.camera.top=6;sun.shadow.camera.bottom=-6;
 scene.add(sun);
 
-// hand-painted-ish grass ground
-function grassTexture(){
- const cv=document.createElement('canvas');cv.width=cv.height=1024;const x=cv.getContext('2d');
- const grd=x.createRadialGradient(512,512,80,512,512,720);grd.addColorStop(0,'#a8cf72');grd.addColorStop(.55,'#7db356');grd.addColorStop(1,'#4e7d38');
- x.fillStyle=grd;x.fillRect(0,0,1024,1024);
- for(let i=0;i<9000;i++){const px=Math.random()*1024,py=Math.random()*1024,l=5+Math.random()*13;
-  x.strokeStyle=`rgba(${60+Math.random()*70|0},${130+Math.random()*70|0},${45+Math.random()*40|0},.55)`;x.lineWidth=2;
-  x.beginPath();x.moveTo(px,py);x.quadraticCurveTo(px+3,py-l*.6,px+(Math.random()*8-4),py-l);x.stroke();}
- for(let i=0;i<130;i++){x.fillStyle=['#fff3a6','#ffd1e8','#ffffff'][i%3];x.beginPath();x.arc(Math.random()*1024,Math.random()*1024,2.6,0,7);x.fill();}
- const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t;
-}
-const ground=new THREE.Mesh(new THREE.CircleGeometry(9,64),new THREE.MeshStandardMaterial({map:grassTexture(),roughness:1}));
-ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const ground=new THREE.Mesh(new THREE.CircleGeometry(6,48),new THREE.ShadowMaterial({opacity:.30}));
+ground.rotation.x=-Math.PI/2;ground.position.y=.005;ground.receiveShadow=true;scene.add(ground);
 // battlefield grid 3x3 cells
 const gridMat=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.38});
 const pts=[];for(let i=-1.5;i<=1.51;i+=1){pts.push(new THREE.Vector3(i*1.7,.012,-2.55),new THREE.Vector3(i*1.7,.012,2.55),new THREE.Vector3(-2.55,.012,i*1.7),new THREE.Vector3(2.55,.012,i*1.7));}
@@ -74,21 +70,6 @@ const ecell=new THREE.Mesh(new THREE.PlaneGeometry(1.62,1.62),new THREE.MeshBasi
 ecell.rotation.x=-Math.PI/2;ecell.position.set(-3.4,.015,-1.7);scene.add(ecell);
 const ering=new THREE.Mesh(new THREE.RingGeometry(.55,.68,48),new THREE.MeshBasicMaterial({color:0xff4438,transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false}));
 ering.rotation.x=-Math.PI/2;ering.position.set(-3.4,.025,-1.7);scene.add(ering);
-// trees framing
-function tree(x,z,s){
- const g=new THREE.Group();
- const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13*s,.2*s,1.3*s,8),new THREE.MeshStandardMaterial({color:0x7a4a22,roughness:1}));
- trunk.position.y=.65*s;trunk.castShadow=true;g.add(trunk);
- [[0,1.75,0,1.05],[.55,1.35,.15,.72],[-.55,1.4,-.1,.78],[.1,2.25,-.2,.7]].forEach(([tx,ty,tz,r],i)=>{
-  const leaf=new THREE.Mesh(new THREE.SphereGeometry(r*s,18,14),new THREE.MeshStandardMaterial({color:[0x4e8f3a,0x63a844,0x3f7d33,0x74b84e][i],roughness:1,flatShading:true}));
-  leaf.position.set(tx*s,ty*s,tz*s);leaf.castShadow=true;g.add(leaf);});
- g.position.set(x,0,z);scene.add(g);
-}
-tree(-5.4,-3.4,1.35);tree(5.6,-3.8,1.5);tree(-6.2,.6,1.1);tree(6.4,.4,1.15);tree(-4.2,-5.2,1.7);tree(4.4,-5.4,1.8);tree(0,-6.4,1.55);
-// rocks + flowers
-for(let i=0;i<14;i++){const r=new THREE.Mesh(new THREE.DodecahedronGeometry(.13+Math.random()*.16),new THREE.MeshStandardMaterial({color:0x9aa39b,roughness:1,flatShading:true}));
- const a=Math.random()*6.28,d=3.2+Math.random()*3.6;r.position.set(Math.cos(a)*d,.1,Math.sin(a)*d-1);r.castShadow=true;scene.add(r);}
-
 // Lv badge + HP bar sprites
 function badge(){
  const cv=document.createElement('canvas');cv.width=256;cv.height=128;const x=cv.getContext('2d');
@@ -176,21 +157,70 @@ function burst(color,n=46,speed=2.6,y=1.2){
  const m=new THREE.Points(g,new THREE.PointsMaterial({color,size:.11,transparent:true,opacity:1,depthWrite:false}));
  m.userData={life:0,vel};fx.add(m);
 }
-// weather particles
-let wPts=null;
+// ---- animated weather: embers / rain+blessing / fog+stars / leaves ----
+function softTex(){
+ const cv=document.createElement('canvas');cv.width=cv.height=128;const x=cv.getContext('2d');
+ const g=x.createRadialGradient(64,64,2,64,64,64);
+ g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.4,'rgba(255,255,255,.45)');g.addColorStop(1,'rgba(255,255,255,0)');
+ x.fillStyle=g;x.fillRect(0,0,128,128);
+ return new THREE.CanvasTexture(cv);
+}
+const SOFT=softTex();
+function makePoints(n,color,size,opacity,additive=true){
+ const p=new Float32Array(n*3);
+ for(let i=0;i<n;i++)p.set([(Math.random()-.5)*15,Math.random()*7.5,(Math.random()-.5)*11-1],i*3);
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));
+ const m=new THREE.Points(g,new THREE.PointsMaterial({color,size,map:SOFT,transparent:true,opacity,depthWrite:false,
+  blending:additive?THREE.AdditiveBlending:THREE.NormalBlending,sizeAttenuation:true}));
+ m.frustumCulled=false;scene.add(m);return m;
+}
+const embers=makePoints(240,0xffa63d,.13,.95);          // 熾陽火星上升
+const sparks=makePoints(130,0xffe9a8,.09,.9);           // 熾陽金粉
+const blessing=makePoints(170,0xfff0b8,.10,.85);        // 甘霖祝福光點
+const stars=makePoints(220,0xe8eeff,.08,.9);            // 月霧星光
+const leaves=makePoints(90,0x9fe870,.12,.75,false);     // 樹葉飄落（常駐）
+// rain streaks
+const RAIN_N=650,rainPos=new Float32Array(RAIN_N*6),rainDrop=[];
+for(let i=0;i<RAIN_N;i++){const x=(Math.random()-.5)*16,y=Math.random()*8,z=(Math.random()-.5)*12-1;
+ rainDrop.push([x,y,z]);rainPos.set([x,y,z,x+.05,y+.42,z],i*6);}
+const rainGeo=new THREE.BufferGeometry();rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));
+const rainLines=new THREE.LineSegments(rainGeo,new THREE.LineBasicMaterial({color:0xbfe2ff,transparent:true,opacity:.55}));
+rainLines.frustumCulled=false;scene.add(rainLines);
+// drifting fog banks (moon)
+const fogGroup=new THREE.Group();scene.add(fogGroup);
+for(let i=0;i<30;i++){
+ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:SOFT,color:i%3?0xcdbcf5:0xe8ecff,transparent:true,
+  opacity:.10+Math.random()*.16,depthWrite:false}));
+ sp.position.set((Math.random()-.5)*15,.25+Math.random()*1.7,-3.5+Math.random()*6);
+ sp.scale.set(4.5+Math.random()*5,1.3+Math.random()*1.4,1);
+ sp.userData.v=.12+Math.random()*.3;fogGroup.add(sp);
+}
+const weatherFx={formation:[leaves],sun:[embers,sparks,leaves],rain:[rainLines,blessing,leaves],moon:[fogGroup,stars]};
+Object.values(weatherFx).flat().forEach(o=>o.visible=false);
+const GLOW={
+ formation:'radial-gradient(ellipse at 50% 38%,rgba(255,240,200,.34),transparent 62%)',
+ sun:'radial-gradient(ellipse at 50% 30%,rgba(255,170,60,.55),rgba(255,90,20,.18) 45%,transparent 72%)',
+ rain:'radial-gradient(ellipse at 50% 26%,rgba(190,225,255,.5),rgba(255,240,190,.20) 48%,transparent 74%)',
+ moon:'radial-gradient(ellipse at 50% 30%,rgba(210,200,255,.5),rgba(140,110,230,.20) 50%,transparent 76%)'};
+const LIGHT={formation:[0xfff4d6,1.15,0xffe6b0,2.4],sun:[0xffe0b8,1.25,0xffc978,3.0],
+ rain:[0xd8ecff,.95,0xcfe4ff,1.7],moon:[0xcfd4ff,.62,0xd8dcff,1.05]};
 function setWeather(w){
  weather=w;
- if(wPts){scene.remove(wPts);wPts=null;}
- const conf={sun:[0xffe9a8,0x9fd3e8,1.15,2.6],rain:[0x9fd0ff,0x6f93a8,.85,1.5],moon:[0xdfe8ff,0x1d2a4d,.55,.9]}[w];
- scene.background.set(conf[1]);scene.fog.color.set(conf[1]);
- ring.material.color.set(w==='sun'?0xffb03a:w==='rain'?0x3ab6ff:0xc9d6ff);
- if(w==='sun'){burst(0xffc95e,60,3.4,2.2);return;}
- const n=w==='rain'?700:260,p=new Float32Array(n*3);
- for(let i=0;i<n;i++)p.set([(Math.random()-.5)*14,Math.random()*7,(Math.random()-.5)*14],i*3);
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));
- wPts=new THREE.Points(g,new THREE.PointsMaterial({color:conf[0],size:w==='rain'?.07:.09,transparent:true,opacity:.85,depthWrite:false}));
- scene.add(wPts);burst(conf[0],50,3,2.2);
+ ['formation','sun','rain','moon'].forEach(k=>document.getElementById('bg-'+k).classList.toggle('on',k===w));
+ document.getElementById('glow').style.background=GLOW[w];
+ Object.values(weatherFx).flat().forEach(o=>o.visible=false);
+ weatherFx[w].forEach(o=>o.visible=true);
+ const L=LIGHT[w];hemi.color.set(L[0]);hemi.intensity=L[1];sun.color.set(L[2]);sun.intensity=L[3];
+ ring.material.color.set(w==='sun'?0xffb03a:w==='rain'?0x3ab6ff:w==='moon'?0xd8dcff:0x39e75f);
+ burst(w==='sun'?0xffc95e:w==='rain'?0x9fd0ff:w==='moon'?0xdfe8ff:0xffe9a8,55,3.2,2.2);
 }
+// load approved painted backgrounds (base64 txt, GitHub-push friendly)
+['formation','sun','rain','moon'].forEach(k=>{
+ fetch('bg_'+k+'.txt?v=2').then(r=>r.text()).then(b64=>{
+  document.getElementById('bg-'+k).style.backgroundImage='url(data:image/webp;base64,'+b64.trim()+')';
+ }).catch(()=>{});
+});
+setWeather('sun');
 document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{action=b.dataset.a;actionT=0;
  if(action==='attack'){slash();burst(0xffb03a,34,2.4);}
  if(action==='skill'){slash(0xff7a1a,1.5);slash(0xffd23d,1.15);burst(0xff8a2a,90,4.2);}});
@@ -252,9 +282,34 @@ function pose(t,dt){
    m.userData.vel.forEach((v,j)=>{p.array[j*3]+=v[0]*dt;p.array[j*3+1]+=v[1]*dt;p.array[j*3+2]+=v[2]*dt;v[1]-=4.5*dt;});
    p.needsUpdate=true;m.material.opacity=Math.max(0,1-L/.85);if(L>.85)fx.remove(m);}
   else{m.scale.multiplyScalar(1+dt*2.6);m.rotation.z-=dt*7;m.material.opacity=Math.max(0,.95-L*2.4);if(L>.45)fx.remove(m);}}
- if(wPts){const p=wPts.geometry.attributes.position,fall=weather==='rain'?7:.35;
-  for(let i=0;i<p.count;i++){p.array[i*3+1]-=fall*dt;if(p.array[i*3+1]<0)p.array[i*3+1]=7;}
-  p.needsUpdate=true;}
+ // weather particle animation
+ const drift=(pts,vy,sway,top=7.5)=>{
+  const p=pts.geometry.attributes.position;
+  for(let i=0;i<p.count;i++){
+   p.array[i*3+1]+=vy*dt*(0.6+((i*37)%10)/14);
+   p.array[i*3]+=Math.sin(t*1.6+i)*sway*dt;
+   if(p.array[i*3+1]>top)p.array[i*3+1]=0;
+   if(p.array[i*3+1]<0)p.array[i*3+1]=top;
+  }
+  p.needsUpdate=true;
+ };
+ if(embers.visible){drift(embers,.85,.35);embers.material.opacity=.75+Math.sin(t*5)*.2;}
+ if(sparks.visible)drift(sparks,.4,.5);
+ if(blessing.visible){drift(blessing,.32,.4);blessing.material.opacity=.6+Math.sin(t*2.4)*.25;}
+ if(stars.visible){drift(stars,.05,.15);stars.material.opacity=.65+Math.sin(t*3.1)*.3;}
+ if(leaves.visible)drift(leaves,-.42,.85);
+ if(rainLines.visible){
+  const p=rainGeo.attributes.position;
+  for(let i=0;i<RAIN_N;i++){const d=rainDrop[i];d[1]-=9.5*dt;d[0]+=1.1*dt;
+   if(d[1]<0){d[1]=8;d[0]=(Math.random()-.5)*16;}
+   p.array.set([d[0],d[1],d[2],d[0]+.05,d[1]+.42,d[2]],i*6);}
+  p.needsUpdate=true;
+ }
+ if(fogGroup.visible)fogGroup.children.forEach((sp,i)=>{
+  sp.position.x+=sp.userData.v*dt;
+  sp.position.y+=Math.sin(t*.5+i*1.7)*.05*dt;
+  if(sp.position.x>9)sp.position.x=-9;
+ });
 }
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);pose(clock.elapsedTime,dt);controls.update();renderer.render(scene,camera);}
 loop();
