@@ -97,7 +97,7 @@ body {
 		<script>
 const _fetch=window.fetch.bind(window);
 async function loadChunks(name){
- const man=await (await _fetch('manifest.json?v=slice1')).json();
+ const man=await (await _fetch('manifest.json?v=slice3')).json();
  const parts=await Promise.all(man[name].map(async u=>await (await _fetch(u)).text()));
  const b64=parts.join(''); const bin=atob(b64); const bytes=new Uint8Array(bin.length);
  for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
@@ -112,7 +112,7 @@ window.fetch=async function(input,init){
 </script>
 <script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":11402432,"index.wasm":35376909},"focusCanvas":true,"gdextensionLibs":[]};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5531376,"index.wasm":35376909},"focusCanvas":true,"gdextensionLibs":[]};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
