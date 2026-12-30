@@ -141,6 +141,8 @@ new GLTFLoader().parse(bin.buffer,'',gltf=>{
  geo.computeBoundingBox();const bb=geo.boundingBox;
  const h=bb.max.y-bb.min.y,cx=(bb.min.x+bb.max.x)/2,cz=(bb.min.z+bb.max.z)/2;
  geo.translate(-cx,-bb.min.y,-cz);geo.scale(2.25/h,2.25/h,2.25/h);geo.computeBoundingBox();
+ // v13 fix: v11/v12 repaint GLB dropped NORMAL attribute -> MeshToon lighting = black silhouette. Recompute vertex normals.
+ if(!geo.attributes.normal)geo.computeVertexNormals();
  // procedural skinning: bones in model space (height 2.25, front +z)
  const defs={
   hips:[0,.98,0],spine:[0,1.32,0],head:[0,1.78,0],
