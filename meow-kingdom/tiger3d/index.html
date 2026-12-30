@@ -25,6 +25,8 @@ body{margin:0;font-family:"Huninn","PingFang TC","Microsoft JhengHei",sans-serif
 #flash.go{animation:flashGo .9s ease-out forwards}
 @keyframes flashGo{0%{opacity:0}22%{opacity:.95}100%{opacity:0}}
 #burstCanvas{position:fixed;inset:0;z-index:6;pointer-events:none}
+#rainCanvas{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .8s ease}
+#rainCanvas.on{opacity:1}
 .shake{animation:shakeGo .45s ease-in-out}
 @keyframes shakeGo{0%,100%{transform:translate(0,0)}20%{transform:translate(5px,-3px)}40%{transform:translate(-5px,3px)}60%{transform:translate(4px,2px)}80%{transform:translate(-3px,-2px)}}
 #vig{position:fixed;inset:0;z-index:3;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(20,10,40,.38) 100%)}
@@ -57,7 +59,7 @@ button:active{transform:translateY(3px);box-shadow:none}
 @media(max-width:700px){.card{width:180px}.card h1{font-size:21px}.hint{display:none}}
 </style></head><body>
 <div class="bg" id="bg-formation"></div><div class="bg on" id="bg-sun"></div><div class="bg" id="bg-rain"></div><div class="bg" id="bg-moon"></div>
-<div id="glow"></div><div id="sweep"></div><div id="flash"></div><canvas id="burstCanvas"></canvas><div id="freezeDim"></div><div id="banner"><div class="panel"><div class="inner"><div class="icon"></div><div class="name"></div><div class="sub"></div></div></div></div><div id="cutin"><div class="shade"></div><div class="vortex"></div><div class="vortex v2"></div><img id="cutinImg" alt="虎斑大將技能立繪"><div class="skillName"><small>虎斑大將 · 技能1</small><strong>烈爪連斬</strong></div></div><div id="c"></div><div id="vig"></div><div id="load">虎斑大將載入中…</div>
+<div id="glow"></div><canvas id="rainCanvas"></canvas><div id="sweep"></div><div id="flash"></div><canvas id="burstCanvas"></canvas><div id="freezeDim"></div><div id="banner"><div class="panel"><div class="inner"><div class="icon"></div><div class="name"></div><div class="sub"></div></div></div></div><div id="cutin"><div class="shade"></div><div class="vortex"></div><div class="vortex v2"></div><img id="cutinImg" alt="虎斑大將技能立繪"><div class="skillName"><small>虎斑大將 · 技能1</small><strong>烈爪連斬</strong></div></div><div id="c"></div><div id="vig"></div><div id="load">虎斑大將載入中…</div>
 <div class="card"><h1>虎斑大將</h1><div class="stars">★★★★★</div><div>Lv.1 · 爪 · 好勝 · 熾陽適性</div>
 <div class="row"><span>生命</span><span>1100</span></div><div class="row"><span>物理攻擊</span><span>120</span></div>
 <div class="row"><span>技能1</span><span>烈爪連斬</span></div><div class="row"><span>技能2</span><span>虎嘯</span></div>
@@ -438,6 +440,51 @@ function transitionFx(w){
   if(parts.length)requestAnimationFrame(tick);else ctx.clearRect(0,0,cv.width,cv.height);};
  requestAnimationFrame(tick);
 }
+// ---- screen-space rain: uniform across the WHOLE screen incl. right edge ----
+// (3D rain lines lost the right side to camera perspective, so rain streaks
+//  are drawn in screen space, stratified by column so no region is empty)
+rainLayers.forEach(l=>l.visible=false);
+const rainCv=document.getElementById('rainCanvas'),rainCtx=rainCv.getContext('2d');
+let rainOn=false;const rainDrops2d=[];
+function sizeRain(){rainCv.width=innerWidth;rainCv.height=innerHeight;}
+sizeRain();
+function seedRain(){
+ rainDrops2d.length=0;
+ const cols=90; // stratified columns across full width -> uniform left-to-right
+ for(let layer=0;layer<3;layer++){
+  const per=layer===0?7:layer===1?6:4;
+  for(let c=0;c<cols;c++)for(let k=0;k<per;k++){
+   rainDrops2d.push({layer,
+    x:(c+Math.random())/cols*innerWidth,
+    y:Math.random()*innerHeight,
+    len:(layer===0?16:layer===1?30:52)*(0.7+Math.random()*0.7),
+    sp:(layer===0?620:layer===1?980:1450)*(0.8+Math.random()*0.45),
+    w:layer===0?1:layer===1?1.4:2.1,
+    a:layer===0?.28:layer===1?.45:.62});
+  }
+ }
+}
+seedRain();
+let rainLast=performance.now();
+function rainTick(now){
+ requestAnimationFrame(rainTick);
+ const dt=Math.min((now-rainLast)/1000,.05);rainLast=now;
+ if(!rainOn){if(rainCv.dataset.dirty){rainCtx.clearRect(0,0,rainCv.width,rainCv.height);delete rainCv.dataset.dirty;}return;}
+ rainCv.dataset.dirty=1;
+ const W=rainCv.width,H=rainCv.height,slant=-0.16;
+ rainCtx.clearRect(0,0,W,H);rainCtx.lineCap='round';
+ for(const d of rainDrops2d){
+  d.y+=d.sp*dt;d.x+=d.sp*slant*dt;
+  if(d.y-d.len>H){d.y=-d.len-Math.random()*40;d.x=Math.random()*W;}
+  if(d.x<-60)d.x+=W+120;
+  const g=rainCtx.createLinearGradient(d.x,d.y-d.len,d.x+d.len*slant,d.y);
+  g.addColorStop(0,'rgba(190,225,255,0)');
+  g.addColorStop(1,'rgba(215,240,255,'+d.a+')');
+  rainCtx.strokeStyle=g;rainCtx.lineWidth=d.w;
+  rainCtx.beginPath();rainCtx.moveTo(d.x,d.y-d.len);rainCtx.lineTo(d.x+d.len*slant,d.y);rainCtx.stroke();
+ }
+}
+requestAnimationFrame(rainTick);
 function setWeather(w){
  if(transitioning&&w!==weather)return;
  const changed=w!==weather||firstWeather;
@@ -447,6 +494,7 @@ function setWeather(w){
   document.getElementById('glow').style.background=GLOW[w];
   Object.values(weatherFx).flat().forEach(o=>o.visible=false);
   weatherFx[w].forEach(o=>o.visible=true);
+  rainOn=(w==='rain');rainCv.classList.toggle('on',rainOn);
   const L=LIGHT[w];hemi.color.set(L[0]);hemi.intensity=L[1];sun.color.set(L[2]);sun.intensity=L[3];
   ring.material.color.set(w==='sun'?0xffb03a:w==='rain'?0x3ab6ff:w==='moon'?0xd8dcff:0x39e75f);
  };
@@ -563,5 +611,5 @@ function pose(t,dt){
 }
 function loop(){requestAnimationFrame(loop);const rawDt=Math.min(clock.getDelta(),.05);const dt=frozen?0:rawDt;virtualT+=dt;ambientT+=rawDt;updateWeatherFx(ambientT,rawDt);pose(virtualT,dt);if(!frozen)controls.update();renderer.render(scene,camera);}
 loop();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);sizeRain();seedRain();});
 </script></body></html>
