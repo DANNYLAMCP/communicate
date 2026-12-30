@@ -57,7 +57,18 @@ button.on{background:linear-gradient(#fff0b8,#ff7a1a);color:#fff;text-shadow:0 1
 @keyframes cutPortrait{0%{transform:translateX(115%) rotate(2deg) scale(1.04)}24%{transform:translateX(0) rotate(0) scale(1)}72%{transform:translateX(-2%) scale(1.015)}100%{transform:translateX(-118%) rotate(-2deg) scale(1.03)}}
 @keyframes cutVortex{0%{opacity:0;transform:translate(50%,-50%) rotate(0) scale(.5)}24%{opacity:.95;transform:translate(50%,-50%) rotate(210deg) scale(1)}72%{opacity:.9;transform:translate(38%,-50%) rotate(560deg) scale(1.08)}100%{opacity:0;transform:translate(-65%,-50%) rotate(760deg) scale(1.15)}}
 @keyframes cutName{0%{transform:translateX(-120%) skewX(-10deg)}26%{transform:translateX(0) skewX(-10deg)}74%{transform:translateX(0) skewX(-10deg)}100%{transform:translateX(-130%) skewX(-10deg)}}
-@media(max-width:700px){.card{width:180px}.card h1{font-size:21px}.hint{display:none}}
+@media(max-width:700px){
+.hint{display:none}
+.card{left:8px;top:8px;width:158px;padding:8px 11px;border-width:3px;border-radius:16px;background:linear-gradient(160deg,rgba(255,248,230,.92),rgba(255,224,165,.88))}
+.card h1{font-size:19px;line-height:1.15}.stars{font-size:13px;letter-spacing:2px}
+.card{font-size:12px;line-height:1.35}.row{padding:2px 0}
+.bar{left:8px;right:8px;transform:none;bottom:calc(8px + env(safe-area-inset-bottom));max-width:none;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.bar button{font-size:13px;padding:8px 2px;min-height:40px;border-width:2px;white-space:nowrap}
+#banner{top:26%}#banner .panel{min-width:86vw;padding:14px 20px 16px}#banner .sub{font-size:13px}
+#cutin img{height:78vh;bottom:16vh;right:-18vw}
+#cutin .skillName{bottom:27vh;left:4vw;padding:10px 30px 12px 16px}
+#cutin .skillName small{font-size:13px}
+}
 </style></head><body>
 <div class="bg" id="bg-formation"></div><div class="bg on" id="bg-sun"></div><div class="bg" id="bg-rain"></div><div class="bg" id="bg-moon"></div>
 <div id="glow"></div><canvas id="rainCanvas"></canvas><div id="sweep"></div><div id="flash"></div><canvas id="burstCanvas"></canvas><div id="freezeDim"></div><div id="banner"><div class="panel"><div class="inner"><div class="icon"></div><div class="name"></div><div class="sub"></div></div></div></div><div id="cutin"><div class="shade"></div><div class="vortex"></div><div class="vortex v2"></div><img id="cutinImg" alt="虎斑大將技能立繪"><div class="skillName"><small>虎斑大將 · 技能1</small><strong>烈爪連斬</strong></div></div><div id="c"></div><div id="vig"></div><div id="load">虎斑大將載入中…</div>
@@ -84,10 +95,14 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
 document.getElementById('c').appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=null;
+let baseFov=42,wasPortrait=innerWidth<innerHeight;
 const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);
-camera.position.set(3.4,3.1,6.4);
 const controls=new OrbitControls(camera,renderer.domElement);
-controls.target.set(0,1.05,0);controls.enableDamping=true;controls.maxPolarAngle=1.48;controls.minDistance=3;controls.maxDistance=13;
+controls.target.set(0,1.05,0);controls.enableDamping=true;controls.maxPolarAngle=1.48;controls.minDistance=3;controls.maxDistance=16;
+function fitCamera(){const p=innerWidth<innerHeight;baseFov=p?56:42;camera.fov=baseFov;camera.aspect=innerWidth/innerHeight;
+ if(p){camera.position.set(3.6,3.6,8.6);controls.target.set(0,1.0,0);}else{camera.position.set(3.4,3.1,6.4);controls.target.set(0,1.05,0);}
+ camera.updateProjectionMatrix();}
+fitCamera();
 const hemi=new THREE.HemisphereLight(0xfff4d6,0x4d7a3a,1.15);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffe6b0,2.6);sun.position.set(4,7,3);sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-6;sun.shadow.camera.right=6;sun.shadow.camera.top=6;sun.shadow.camera.bottom=-6;
@@ -750,7 +765,7 @@ function pose(t,dt){
   if(!hitDone&&k>=.46){hitDone=true;const big=action==='skill';
    slash(big?0xff7a1a:0xffa63d,big?1.35:1);if(big){slash(0xffd23d,1.05,.14);flameVortex(0);flameVortex(.22);}
    burst(0xffb03a,big?70:34,big?3.6:2.4,1.3,1.5);hitFlash(big);targetHit=1;
-   camera.fov=big?38:40;camera.updateProjectionMatrix();}
+   camera.fov=baseFov-(big?4:2);camera.updateProjectionMatrix();}
  }else if(action==='hurt'){
   const k=Math.min(1,actionT/.7),s=Math.sin(k*Math.PI);
   tiger.position.z=-s*.45;tiger.rotation.x=-s*.22;B.head.rotation.x=-s*.5;
@@ -789,7 +804,7 @@ function pose(t,dt){
   if(sp.position.x>9)sp.position.x=-9;
  });
 }
-function loop(){requestAnimationFrame(loop);const rawDt=Math.min(clock.getDelta(),.05);const dt=frozen?0:rawDt;virtualT+=dt;ambientT+=rawDt;updateWeatherFx(ambientT,rawDt);pose(virtualT,dt);if(!frozen)controls.update();renderer.render(scene,camera);}
+function loop(){requestAnimationFrame(loop);const rawDt=Math.min(clock.getDelta(),.05);const dt=frozen?0:rawDt;virtualT+=dt;ambientT+=rawDt;updateWeatherFx(ambientT,rawDt);pose(virtualT,dt);if(Math.abs(camera.fov-baseFov)>.05){camera.fov+=(baseFov-camera.fov)*Math.min(1,rawDt*5);camera.updateProjectionMatrix();}if(!frozen)controls.update();renderer.render(scene,camera);}
 loop();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);sizeRain();seedRain();seedWx();});
+addEventListener('resize',()=>{const p=innerWidth<innerHeight;if(p!==wasPortrait){wasPortrait=p;fitCamera();}else{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}renderer.setSize(innerWidth,innerHeight);sizeRain();seedRain();seedWx();});
 </script></body></html>
