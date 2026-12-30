@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Meow Kingdom 3D 虎斑大將</title>
+<title>Meow Kingdom 立牌風 虎斑大將</title>
 <style>
 body{margin:0;font-family:"Huninn","PingFang TC","Microsoft JhengHei",sans-serif;background:#20351f;color:#fff;overflow:hidden}
 #c{position:fixed;inset:0;z-index:2}
@@ -57,7 +57,10 @@ button.on{background:linear-gradient(#fff0b8,#ff7a1a);color:#fff;text-shadow:0 1
 @keyframes cutPortrait{0%{transform:translateX(115%) rotate(2deg) scale(1.04)}24%{transform:translateX(0) rotate(0) scale(1)}72%{transform:translateX(-2%) scale(1.015)}100%{transform:translateX(-118%) rotate(-2deg) scale(1.03)}}
 @keyframes cutVortex{0%{opacity:0;transform:translate(50%,-50%) rotate(0) scale(.5)}24%{opacity:.95;transform:translate(50%,-50%) rotate(210deg) scale(1)}72%{opacity:.9;transform:translate(38%,-50%) rotate(560deg) scale(1.08)}100%{opacity:0;transform:translate(-65%,-50%) rotate(760deg) scale(1.15)}}
 @keyframes cutName{0%{transform:translateX(-120%) skewX(-10deg)}26%{transform:translateX(0) skewX(-10deg)}74%{transform:translateX(0) skewX(-10deg)}100%{transform:translateX(-130%) skewX(-10deg)}}
-@media(max-width:700px){
+#skillPop{position:fixed;left:50%;top:18%;transform:translate(-50%,-30px) scale(.6) rotate(-4deg);z-index:8;padding:10px 26px;border-radius:999px;background:linear-gradient(90deg,#8f2b00,#ff7a12,#ffb03a);border:3px solid #ffe9a8;font-size:28px;font-weight:900;letter-spacing:.18em;box-shadow:0 12px 34px #0009;opacity:0;pointer-events:none}
+#skillPop.go{animation:skillPop .95s cubic-bezier(.18,.9,.22,1) forwards}
+@keyframes skillPop{0%{opacity:0;transform:translate(-50%,24px) scale(.55) rotate(-5deg)}22%{opacity:1;transform:translate(-50%,0) scale(1.08) rotate(1deg)}38%{transform:translate(-50%,0) scale(1)}76%{opacity:1}100%{opacity:0;transform:translate(-50%,-34px) scale(.94)}}
+@media(max-width:700px){#skillPop{top:15%;font-size:21px;padding:8px 18px}
 .hint{display:none}
 .card{left:8px;top:8px;width:158px;padding:8px 11px;border-width:3px;border-radius:16px;background:linear-gradient(160deg,rgba(255,248,230,.92),rgba(255,224,165,.88))}
 .card h1{font-size:19px;line-height:1.15}.stars{font-size:13px;letter-spacing:2px}
@@ -76,11 +79,11 @@ button.on{background:linear-gradient(#fff0b8,#ff7a1a);color:#fff;text-shadow:0 1
 <div class="row"><span>生命</span><span>1100</span></div><div class="row"><span>物理攻擊</span><span>120</span></div>
 <div class="row"><span>技能1</span><span>烈爪連斬</span></div><div class="row"><span>技能2</span><span>虎嘯</span></div>
 <div>撳角色會有反應動作</div></div>
-<div class="hint">拖動轉身 · 撳虎斑互動</div>
+<div class="hint">立牌風測試 · 撳普攻／技能</div><div id="skillPop">烈爪連斬</div>
 <div class="bar">
 <button data-a="idle">待機</button><button data-a="walk">行走</button><button data-a="attack">普攻</button>
 <button data-a="skill">技能 烈爪連斬</button><button data-a="hurt">受擊</button><button data-a="death">死亡</button>
-<button data-model="chibi" class="on">Q版虎斑</button><button data-model="old">舊版對比</button>
+<button data-model="standee" class="on">立牌風</button><button data-model="old">舊3D對比</button>
 <button data-w="formation">佈陣</button><button data-w="sun">☀ 熾陽</button><button data-w="rain">🌧 甘霖</button><button data-w="moon">🌙 月霧</button>
 </div>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
@@ -142,8 +145,8 @@ const lvBadge=badge();lvBadge.position.y=2.62;scene.add(lvBadge);
 
 
 // ---- simplified chibi tiger: big head, thick limbs, flat colour blocks ----
-let modelMode='chibi';
-const chibi=new THREE.Group();scene.add(chibi);const C={};
+let modelMode='standee';
+const chibi=new THREE.Group();chibi.visible=false;scene.add(chibi);const C={};
 {
  const grad=new THREE.DataTexture(new Uint8Array([90,150,215,255]),4,1,THREE.RedFormat);
  grad.minFilter=grad.magFilter=THREE.NearestFilter;grad.needsUpdate=true;
@@ -235,7 +238,9 @@ const chibi=new THREE.Group();scene.add(chibi);const C={};
  chibi.traverse(o=>{if(o.isMesh)o.castShadow=true;});
 }
 function setModel(mode){
- modelMode=mode;chibi.visible=mode==='chibi';if(tiger)tiger.visible=mode==='old';
+ modelMode=mode;chibi.visible=false;if(tiger)tiger.visible=mode==='old';
+ if(window.__standee)window.__standee.visible=mode==='standee';
+ target.visible=mode!=='standee';ring.visible=ring2.visible=cell.visible=ecell.visible=ering.visible=mode!=='standee';
  document.querySelectorAll('[data-model]').forEach(b=>b.classList.toggle('on',b.dataset.model===mode));
 }
 function poseChibi(t){
@@ -725,7 +730,7 @@ function playSkillCutin(){
  setTimeout(()=>{ci.classList.remove('go');cutinBusy=false;},1850);
 }
 document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{
- if(b.dataset.a==='skill'){playSkillCutin();return;}
+ if(b.dataset.a==='skill'){const sp=document.getElementById('skillPop');sp.classList.remove('go');void sp.offsetWidth;sp.classList.add('go');action='skill';actionT=0;hitDone=false;return;}
  action=b.dataset.a;actionT=0;hitDone=false;});
 document.querySelectorAll('[data-model]').forEach(b=>b.onclick=()=>setModel(b.dataset.model));
 document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>setWeather(b.dataset.w));
@@ -735,11 +740,11 @@ renderer.domElement.addEventListener('pointerdown',()=>downAt=performance.now())
 renderer.domElement.addEventListener('pointerup',e=>{
  if(performance.now()-downAt>220)return;
  ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1),camera);
- if(ray.intersectObject(modelMode==='chibi'?chibi:tiger,true).length){action='react';actionT=0;burst(0xffd1e8,26,1.8,2.0);}
+ if(ray.intersectObject(modelMode==='standee'&&window.__standee?window.__standee:tiger,true).length){action='react';actionT=0;burst(0xffd1e8,26,1.8,2.0);}
 });
 const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
 function pose(t,dt){
- if(!tiger)return;actionT+=dt;const B=bones;
+ if(!tiger){actionT+=dt;return;}actionT+=dt;const B=bones;
  Object.values(B).forEach(b=>b.rotation.set(0,0,0));
  tiger.position.set(0,0,0);tiger.rotation.set(0,0,0);tiger.scale.set(1,1,1);
  const br=Math.sin(t*2.2)*.035;
@@ -762,7 +767,7 @@ function pose(t,dt){
   tiger.position.z=lunge*(action==='skill'?1.05:.7);tiger.position.y=Math.sin(k*Math.PI)*.16;
   if(action==='skill'){B.armL.rotation.x=-2.2*wind+2.6*lunge;tiger.rotation.y=lunge*6.28;}
   if(k<.08)hitDone=false;
-  if(!hitDone&&k>=.46){hitDone=true;const big=action==='skill';
+  if(modelMode!=='standee'&&!hitDone&&k>=.46){hitDone=true;const big=action==='skill';
    slash(big?0xff7a1a:0xffa63d,big?1.35:1);if(big){slash(0xffd23d,1.05,.14);flameVortex(0);flameVortex(.22);}
    burst(0xffb03a,big?70:34,big?3.6:2.4,1.3,1.5);hitFlash(big);targetHit=1;
    camera.fov=baseFov-(big?4:2);camera.updateProjectionMatrix();}
@@ -804,7 +809,136 @@ function pose(t,dt){
   if(sp.position.x>9)sp.position.x=-9;
  });
 }
-function loop(){requestAnimationFrame(loop);const rawDt=Math.min(clock.getDelta(),.05);const dt=frozen?0:rawDt;virtualT+=dt;ambientT+=rawDt;updateWeatherFx(ambientT,rawDt);pose(virtualT,dt);if(Math.abs(camera.fov-baseFov)>.05){camera.fov+=(baseFov-camera.fov)*Math.min(1,rawDt*5);camera.updateProjectionMatrix();}if(!frozen)controls.update();renderer.render(scene,camera);}
+
+// ===== Standee style v16: Lam/Gemini shader+code absorbed & optimized =====
+// Godot flash shader equivalent: unshaded, alpha discard, flash mix. Feet-anchored squash/stretch,
+// anticipation -> lunge -> hitstop -> shake -> elastic return; claw ribbons + starburst + embers + foot array.
+ring.visible=ring2.visible=cell.visible=ecell.visible=ering.visible=false;
+const standee=new THREE.Group();window.__standee=standee;scene.add(standee);target.visible=false;
+let hitstopT=0,shakeT=0,shakeAmp=0,standeeHitDone=false,enemyHp=100;
+function flashMat(tex){
+ return new THREE.ShaderMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:true,
+  uniforms:{map:{value:tex},flash:{value:0},flashColor:{value:new THREE.Color(1,1,1)},opacity:{value:1}},
+  vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+  fragmentShader:'uniform sampler2D map;uniform float flash;uniform vec3 flashColor;uniform float opacity;varying vec2 vUv;void main(){vec4 t=texture2D(map,vUv);if(t.a<0.08)discard;vec3 c=mix(t.rgb,flashColor,flash);gl_FragColor=vec4(c,t.a*opacity);}'});
+}
+function arrayTex(color){
+ const cv=document.createElement('canvas');cv.width=cv.height=512;const x=cv.getContext('2d');
+ x.translate(256,256);x.strokeStyle=color;x.fillStyle=color;
+ [238,205,150].forEach((r,i)=>{x.lineWidth=i?5:9;x.globalAlpha=.95-i*.18;x.beginPath();x.arc(0,0,r,0,6.29);x.stroke();});
+ for(let i=0;i<24;i++){const a=i/24*6.283;x.save();x.rotate(a);x.globalAlpha=.9;x.fillRect(168,-4,i%2?34:52,8);x.restore();}
+ for(let i=0;i<12;i++){const a=i/12*6.283;x.save();x.rotate(a);x.translate(122,0);x.rotate(.78);x.globalAlpha=.85;x.fillRect(-13,-13,26,26);x.restore();}
+ x.globalAlpha=1;const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+function makeStandee(file,h,pos,arrayColor){
+ const g=new THREE.Group();g.position.copy(pos);standee.add(g);
+ const shadow=new THREE.Mesh(new THREE.CircleGeometry(h*.34,40),new THREE.MeshBasicMaterial({color:0x1a0d02,transparent:true,opacity:.34,depthWrite:false}));
+ shadow.rotation.x=-Math.PI/2;shadow.scale.y=.42;shadow.position.y=.018;g.add(shadow);
+ const arr=new THREE.Mesh(new THREE.PlaneGeometry(h*1.05,h*1.05),new THREE.MeshBasicMaterial({map:arrayTex(arrayColor),transparent:true,opacity:.82,depthWrite:false,blending:THREE.AdditiveBlending}));
+ arr.rotation.x=-Math.PI/2;arr.position.y=.03;g.add(arr);
+ const unit={g,arr,shadow,base:pos.clone(),h,mesh:null,mat:null,flash:0};
+ fetch(file+'?v=16').then(r=>r.text()).then(b64=>{
+  const img=new Image();img.onload=()=>{
+   const tex=new THREE.Texture(img);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;tex.needsUpdate=true;
+   const w=h*img.width/img.height;
+   const geo=new THREE.PlaneGeometry(w,h);geo.translate(0,h/2,0); // feet anchor: squash never sinks through ground
+   unit.mat=flashMat(tex);unit.mesh=new THREE.Mesh(geo,unit.mat);unit.mesh.position.y=.02;g.add(unit.mesh);
+   if(file.includes('dog'))unit.mesh.scale.x=-1;
+  };img.src='data:image/webp;base64,'+b64.trim();
+ }).catch(()=>{});
+ return unit;
+}
+const tigerStandee=makeStandee('standee_tiger.txt',2.55,new THREE.Vector3(-1.85,0,.55),'rgba(255,150,35,1)');
+const dogStandee=makeStandee('standee_dog.txt',2.25,new THREE.Vector3(1.85,0,-.35),'rgba(255,70,55,1)');
+// enemy badge
+const dogBadge=badge();dogBadge.position.set(1.85,2.55,-.35);standee.add(dogBadge);
+function clawRibbons(big){
+ // 3 parallel arc ribbons, orange-yellow core to dark-red ink edge, UV-scroll feel via rotation+scale
+ const cols=[0x8f1f00,0xff6a12,0xffe9a8];
+ for(let i=0;i<3;i++){
+  const geo=new THREE.TorusGeometry(1.05-i*.16,big?.085:.06,8,64,2.25);
+  const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:cols[i],transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));
+  m.position.set(1.55,1.35+(i-1)*.22,.05);m.rotation.set(.15,-.28,2.55-i*.30);
+  m.userData={life:-i*.045,claw:true,ribbon:true};fx.add(m);
+ }
+ // starburst cross at enemy chest
+ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:SOFT_TEX,color:0xfff6cf,transparent:true,opacity:1,depthWrite:false,blending:THREE.AdditiveBlending}));
+ sp.position.set(1.85,1.45,-.1);sp.scale.setScalar(big?2.6:1.8);sp.userData={life:0,flash:true};fx.add(sp);
+ // embers spray back-up with gravity (burst points already integrate gravity)
+ burst(0xffa63d,big?64:38,big?3.4:2.5,1.45,.1);
+ // damage numbers, comic burst style
+ const cv=document.createElement('canvas');cv.width=320;cv.height=140;const x=cv.getContext('2d');
+ x.translate(160,70);x.fillStyle=big?'#ff5a12':'#ff8a1a';x.beginPath();
+ for(let i=0;i<24;i++){const a=i/24*6.283,r=i%2?48:74;x[i?'lineTo':'moveTo'](Math.cos(a)*r*1.45,Math.sin(a)*r*.82);}
+ x.closePath();x.fill();x.lineWidth=6;x.strokeStyle='#fff0b8';x.stroke();
+ x.font='900 58px sans-serif';x.textAlign='center';x.lineWidth=9;x.strokeStyle='rgba(90,35,0,.95)';
+ const txt=big?'150%':'120';x.strokeText(txt,0,20);x.fillStyle='#fff';x.fillText(txt,0,20);
+ const dn=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthTest:false}));
+ dn.position.set(2.25,2.25,0);dn.scale.set(1.55,.68,1);dn.userData={life:0,dmg:true};fx.add(dn);
+}
+function poseStandee(t,dt){
+ if(modelMode!=='standee'){return;}
+ const A=tigerStandee,D=dogStandee;
+ // billboard around Y only: standee stays planted, never tilts like a falling card
+ [A,D].forEach(u=>{if(u.mesh)u.mesh.rotation.y=Math.atan2(camera.position.x-u.g.position.x,camera.position.z-u.g.position.z);});
+ // idle breathing + array rotation/breathing
+ const br=Math.sin(t*2.3);
+ A.g.position.copy(A.base);D.g.position.copy(D.base);
+ if(A.mesh){A.mesh.scale.set(1+br*.012,1+br*.018,1);A.mesh.rotation.z=Math.sin(t*1.7)*.012;}
+ if(D.mesh){D.mesh.scale.set(-(1+Math.sin(t*2.1+1)*.012),1+Math.sin(t*2.1+1)*.016,1);}
+ A.arr.rotation.z=t*.55;D.arr.rotation.z=-t*.4;
+ A.arr.material.opacity=.68+Math.sin(t*3.1)*.16;D.arr.material.opacity=.55+Math.sin(t*2.7)*.12;
+ A.arr.scale.setScalar(1+Math.sin(t*3.1)*.035);
+ lvBadge.position.set(A.g.position.x,2.95,A.g.position.z);
+ dogBadge.position.set(D.g.position.x,2.62,D.g.position.z);
+ if(action==='walk'){
+  const s=Math.sin(t*7.2);A.g.position.x=A.base.x+Math.sin(t*1.6)*.75;A.g.position.y=Math.abs(Math.cos(t*7.2))*.09;
+  if(A.mesh){A.mesh.rotation.z=s*.07;A.mesh.scale.set(1+Math.abs(s)*.05,1-Math.abs(s)*.06,1);}
+ }else if(action==='attack'||action==='skill'){
+  const big=action==='skill',dur=big?1.05:.78,k=Math.min(1,actionT/dur);
+  if(k<.06)standeeHitDone=false;
+  const dir=new THREE.Vector3().subVectors(D.base,A.base);dir.y=0;dir.normalize();
+  if(k<.20){ // anticipation: pull back + squash, array charges
+   const e=ease(k/.20);A.g.position.addScaledVector(dir,-.34*e);
+   if(A.mesh)A.mesh.scale.set(1+.16*e,1-.15*e,1);
+   A.arr.scale.setScalar(1+.22*e);A.arr.material.opacity=.82+.18*e;A.arr.rotation.z+=e*1.4;
+  }else if(k<.38){ // explosive lunge + stretch
+   const e=1-Math.pow(1-(k-.20)/.18,3);
+   A.g.position.copy(A.base).addScaledVector(dir,(big?2.55:2.15)*e);A.g.position.y=Math.sin(e*Math.PI)*.16;
+   if(A.mesh){A.mesh.scale.set(1-.10*e,1+.16*e,1);A.mesh.rotation.z=-.10*e;}
+  }else if(k<.62){ // hitstop hold at impact (time already slowed), enemy flash+knockback+squash
+   const e=(k-.38)/.24;
+   A.g.position.copy(A.base).addScaledVector(dir,big?2.55:2.15);
+   if(A.mesh)A.mesh.scale.set(1.08,0.94,1);
+   if(!standeeHitDone){standeeHitDone=true;clawRibbons(big);if(big)flameVortex(0);
+    hitstopT=big?.085:.055;shakeT=big?.34:.24;shakeAmp=big?.16:.10;
+    D.flash=1;camera.fov=baseFov-(big?5:3);camera.updateProjectionMatrix();}
+   D.g.position.x=D.base.x+Math.sin(Math.min(1,e)*Math.PI)*.55;
+   if(D.mesh)D.mesh.scale.set(-(1+Math.sin(e*Math.PI)*.20),1-Math.sin(e*Math.PI)*.16,1);
+  }else{ // elastic return, feet stay planted
+   const e=(k-.62)/.38,back=1-Math.pow(1-e,3),over=Math.sin(e*Math.PI)*.10;
+   A.g.position.copy(A.base).addScaledVector(dir,(big?2.55:2.15)*(1-back)-over);
+   if(A.mesh)A.mesh.scale.set(1+Math.sin(e*9)*.045*(1-e),1-Math.sin(e*9)*.04*(1-e),1);
+   if(k>=1)action='idle';
+  }
+ }else if(action==='hurt'){
+  const k=Math.min(1,actionT/.7),s=Math.sin(k*Math.PI);
+  A.g.position.x=A.base.x-s*.5;if(A.mesh){A.mesh.scale.set(1+s*.18,1-s*.14,1);A.mat.uniforms.flash.value=s*.85;}
+  if(k>=1){action='idle';if(A.mat)A.mat.uniforms.flash.value=0;}
+ }else if(action==='death'){
+  const k=ease(Math.min(1,actionT/1.1));
+  if(A.mesh){A.mesh.rotation.z=k*1.35;A.mat.uniforms.opacity.value=1-k*.55;}
+  A.arr.material.opacity=.7*(1-k);
+ }else if(action==='react'){
+  const k=actionT/.8;if(k>=1)action='idle';
+  else{const s=Math.sin(k*Math.PI);A.g.position.y=s*.42;if(A.mesh){A.mesh.scale.set(1-s*.08,1+s*.12,1);A.mesh.rotation.z=Math.sin(k*12)*.05;}}
+ }
+ if(action!=='death'&&A.mat)A.mat.uniforms.opacity.value=1;
+ // enemy flash decay (shader flash_amount)
+ if(D.mat){D.flash=Math.max(0,D.flash-dt*7);D.mat.uniforms.flash.value=D.flash;}
+}
+
+function loop(){requestAnimationFrame(loop);const rawDt=Math.min(clock.getDelta(),.05);let dt=frozen?0:rawDt;if(hitstopT>0){hitstopT-=rawDt;dt*=.07;}virtualT+=dt;ambientT+=rawDt;updateWeatherFx(ambientT,rawDt);pose(virtualT,dt);poseStandee(virtualT,dt);if(shakeT>0){shakeT-=rawDt;scene.position.set((Math.random()-.5)*shakeAmp,(Math.random()-.5)*shakeAmp*.7,0);}else scene.position.set(0,0,0);if(Math.abs(camera.fov-baseFov)>.05){camera.fov+=(baseFov-camera.fov)*Math.min(1,rawDt*5);camera.updateProjectionMatrix();}if(!frozen)controls.update();renderer.render(scene,camera);}
 loop();
 addEventListener('resize',()=>{const p=innerWidth<innerHeight;if(p!==wasPortrait){wasPortrait=p;fitCamera();}else{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}renderer.setSize(innerWidth,innerHeight);sizeRain();seedRain();seedWx();});
 </script></body></html>
