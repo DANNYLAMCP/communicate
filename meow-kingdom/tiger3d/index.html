@@ -297,7 +297,8 @@ function spritePool({count,color,size,opacity,zRange,yRange=7.5,stretch=1,additi
   const sp=new THREE.Sprite(mat);
   const sc=size*(.55+depth*1.15)*(0.75+Math.random()*.6);
   sp.scale.set(sc,sc*stretch,1);
-  sp.position.set((Math.random()-.5)*16,Math.random()*yRange,zRange[0]+depth*(zRange[1]-zRange[0])+(Math.random()-.5)*.7);
+  const cols=Math.max(8,Math.round(Math.sqrt(count)*2.2)),rows=Math.ceil(count/cols),col=i%cols,row=Math.floor(i/cols);
+  sp.position.set(-13+(col+.15+Math.random()*.7)/cols*26,((row+Math.random())/rows)*yRange,zRange[0]+depth*(zRange[1]-zRange[0])+(Math.random()-.5)*.9);
   sp.userData={layer,baseX:sp.position.x,phase:Math.random()*6.28,spin:(Math.random()-.5)*1.6,baseOpacity:mat.opacity,baseScale:sc};
   g.add(sp);
  }
@@ -305,50 +306,50 @@ function spritePool({count,color,size,opacity,zRange,yRange=7.5,stretch=1,additi
 }
 // 熾陽: ember trails + gold dust + heat glow orbs, 3 depth layers
 const sunFx=new THREE.Group();scene.add(sunFx);
-const emberTrails=spritePool({count:150,color:0xff7a12,size:.16,opacity:.95,zRange:[-4.2,2.8],stretch:3.4});
-const emberCores=spritePool({count:110,color:0xffd23d,size:.075,opacity:1,zRange:[-3.8,2.4],stretch:1.7});
-const goldDust=spritePool({count:130,color:0xffe9a8,size:.10,opacity:.72,zRange:[-4.6,2.2],stretch:1});
-const heatGlow=spritePool({count:34,color:0xff5a00,size:.85,opacity:.20,zRange:[-4.8,.8],stretch:1.25});
+const emberTrails=spritePool({count:420,color:0xff7a12,size:.16,opacity:.95,zRange:[-4.2,2.8],stretch:3.4});
+const emberCores=spritePool({count:300,color:0xffd23d,size:.075,opacity:1,zRange:[-3.8,2.4],stretch:1.7});
+const goldDust=spritePool({count:360,color:0xffe9a8,size:.10,opacity:.72,zRange:[-4.6,2.2],stretch:1});
+const heatGlow=spritePool({count:80,color:0xff5a00,size:.85,opacity:.20,zRange:[-4.8,.8],stretch:1.25});
 sunFx.add(emberTrails,emberCores,goldDust,heatGlow);
 // 甘霖: layered rain streaks + blessing orbs with trails + ground splashes
 const rainFx=new THREE.Group();scene.add(rainFx);
 function rainLayer(count,len,opacity,z){
  const pos=new Float32Array(count*6),drops=[];
- for(let i=0;i<count;i++){const x=(Math.random()-.5)*17,y=Math.random()*8.5,zz=z+(Math.random()-.5)*1.4;
+ for(let i=0;i<count;i++){const x=-13.5+(i%37+Math.random())/37*27,y=Math.random()*9,zz=z+(Math.random()-.5)*1.4;
   drops.push([x,y,zz]);pos.set([x,y,zz,x+.07,y+len,zz],i*6);}
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
  const lines=new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:0xcfe9ff,transparent:true,opacity}));
  lines.frustumCulled=false;lines.userData={drops,len,speed:7+count/90};rainFx.add(lines);return lines;
 }
-const rainLayers=[rainLayer(420,.34,.30,-4.4),rainLayer(330,.52,.48,-1.8),rainLayer(190,.78,.66,1.8)];
-const blessingOrbs=spritePool({count:105,color:0xfff0b8,size:.15,opacity:.88,zRange:[-4.2,2.4],stretch:2.6});
-const blessingGlow=spritePool({count:42,color:0x9fd0ff,size:.72,opacity:.22,zRange:[-4.6,.6],stretch:1.15});
+const rainLayers=[rainLayer(1100,.34,.30,-4.4),rainLayer(850,.52,.48,-1.8),rainLayer(520,.78,.66,1.8)];
+const blessingOrbs=spritePool({count:300,color:0xfff0b8,size:.15,opacity:.88,zRange:[-4.2,2.4],stretch:2.6});
+const blessingGlow=spritePool({count:95,color:0x9fd0ff,size:.72,opacity:.22,zRange:[-4.6,.6],stretch:1.15});
 rainFx.add(blessingOrbs,blessingGlow);
 const splashGroup=new THREE.Group();rainFx.add(splashGroup);
-for(let i=0;i<54;i++){
+for(let i=0;i<150;i++){
  const ring=new THREE.Mesh(new THREE.RingGeometry(.10,.13,28),
   new THREE.MeshBasicMaterial({color:i%4?0xbfe2ff:0xfff0b8,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));
- ring.rotation.x=-Math.PI/2;ring.position.set((Math.random()-.5)*11,.035,-3.4+Math.random()*6.2);
+ ring.rotation.x=-Math.PI/2;ring.position.set(-8.5+(i%25+Math.random())/25*17,.035,-4.2+Math.random()*7.6);
  ring.userData.phase=Math.random();splashGroup.add(ring);
 }
 // 月霧: 3-depth fog banks + twinkling star glow + silver dust trails
 const moonFx=new THREE.Group();scene.add(moonFx);
-const moonDust=spritePool({count:125,color:0xdfe8ff,size:.11,opacity:.82,zRange:[-4.6,2.5],stretch:2.2});
-const starGlow=spritePool({count:95,color:0xffffff,size:.16,opacity:.95,zRange:[-5.2,-2.6],yRange:5.8,stretch:1});
-const purpleGlow=spritePool({count:38,color:0x9b82eb,size:.95,opacity:.24,zRange:[-5,.4],stretch:1.2});
+const moonDust=spritePool({count:360,color:0xdfe8ff,size:.11,opacity:.82,zRange:[-4.6,2.5],stretch:2.2});
+const starGlow=spritePool({count:280,color:0xffffff,size:.16,opacity:.95,zRange:[-5.2,-2.6],yRange:5.8,stretch:1});
+const purpleGlow=spritePool({count:90,color:0x9b82eb,size:.95,opacity:.24,zRange:[-5,.4],stretch:1.2});
 moonFx.add(moonDust,starGlow,purpleGlow);
 const fogLayers=new THREE.Group();moonFx.add(fogLayers);
-for(let i=0;i<42;i++){
+for(let i=0;i<105;i++){
  const layer=i%3,depth=layer/2;
  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:SOFT,color:layer===2?0xe8ecff:(i%3?0xcdbcf5:0xa98fe8),
   transparent:true,opacity:.07+depth*.13,depthWrite:false}));
- sp.position.set((Math.random()-.5)*16,.18+Math.random()*(1.1+depth*1.5),-4.8+depth*6.4);
+ sp.position.set(-13+(i%21+Math.random())/21*26,.12+Math.random()*(1.3+depth*1.9),-5.2+depth*7.4);
  sp.scale.set(4+depth*5+Math.random()*3,1+depth*1.25+Math.random(),1);
  sp.userData={v:.10+depth*.34,baseY:sp.position.y,phase:Math.random()*6.28,baseOpacity:sp.material.opacity};
  fogLayers.add(sp);
 }
 // leaves as soft foreground/midground sprites
-const leafFx=spritePool({count:72,color:0xb8e986,size:.13,opacity:.58,zRange:[-3.8,2.8],stretch:1.8,additive:false});
+const leafFx=spritePool({count:190,color:0xb8e986,size:.13,opacity:.58,zRange:[-3.8,2.8],stretch:1.8,additive:false});
 function driftPool(group,t,dt,{rise=0,fall=0,sway=.35,twinkle=0}={}){
  group.children.forEach(sp=>{
   const u=sp.userData,depth=u.layer/2,speed=.45+depth*.9;
@@ -370,7 +371,7 @@ function updateWeatherFx(t,dt){
  if(rainFx.visible){
   rainLayers.forEach(lines=>{
    const pos=lines.geometry.attributes.position,{drops,len,speed}=lines.userData;
-   drops.forEach((d,i)=>{d[1]-=speed*dt;d[0]-=dt*.75;if(d[1]<0){d[1]=8.5;d[0]=(Math.random()-.5)*17;}
+   drops.forEach((d,i)=>{d[1]-=speed*dt;d[0]-=dt*.75;if(d[1]<0){d[1]=8.5;d[0]=(Math.random()-.5)*27;}
     pos.array.set([d[0],d[1],d[2],d[0]+.07,d[1]+len,d[2]],i*6);});
    pos.needsUpdate=true;
   });
@@ -389,7 +390,7 @@ function updateWeatherFx(t,dt){
    sp.position.x+=sp.userData.v*dt;
    sp.position.y=sp.userData.baseY+Math.sin(t*.42+sp.userData.phase)*.10;
    sp.material.opacity=sp.userData.baseOpacity*(.78+.22*Math.sin(t*.6+sp.userData.phase));
-   if(sp.position.x>10)sp.position.x=-10;
+   if(sp.position.x>14)sp.position.x=-14;
   });
  }
  if(leafFx.visible)driftPool(leafFx,t,dt,{fall:.55,sway:.9});
