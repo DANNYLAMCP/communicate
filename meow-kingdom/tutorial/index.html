@@ -3087,4 +3087,18 @@ window.__tut37={state:()=>{
    sunBottom:sr?Math.round(sr.bottom):null,clearOfSun:!!(r&&sr&&r.top>sr.bottom)}}};
 })();
 </script>
+
+<style>
+/* ===== tut39 root: dimExcept(['center']) put .tutDim grayscale on #leftPanel,
+   ancestor filter greyed sun icon despite icon filter:none. Grey overlay
+   (tut32Dim holes) is the dimmer; .tutDim must not re-grey targets. ===== */
+.tutDim{filter:none!important;opacity:1!important}
+#grandIcon,#grandIcon img{filter:brightness(1.08) saturate(1.18)!important;opacity:1!important}
+</style>
+<script>
+window.__tut39={state:()=>{const g=$('grandIcon'),lp=$('leftPanel');
+ return{step,grandFilter:g?getComputedStyle(g).filter:null,
+  leftPanelFilter:lp?getComputedStyle(lp).filter:null,
+  leftPanelClass:lp?lp.className:null}}};
+</script>
 </body></html>
