@@ -468,6 +468,17 @@ document.querySelectorAll('[data-save]').forEach(b=>{
   localStorage.setItem('mkSave'+b.dataset.save,JSON.stringify(data));guide('已儲存陣'+(+b.dataset.save+1))};
  b.oncontextmenu=e=>{e.preventDefault();let raw=localStorage.getItem('mkSave'+b.dataset.save);
   if(!raw)return guide('呢格未有儲存陣');guide('讀取陣'+(+b.dataset.save+1),'示範版未自動還原排位')}});
+const ENEMY_ROUNDS={
+1:[['鬆獅重盾','en_chow',0,2.0,1],['邊牧斥候','en_border',0,2.0,0],['臘腸射手','en_dach',1,0.5,2]],
+2:[['柴犬大將軍','en_border',0,2.0,1],['鬆獅重盾','en_chow',0,2.0,0],['金毛盾衛','en_chow',0,2.0,2],['邊牧斥候','en_border',1,0.5,1]],
+3:[['柴犬大將軍','en_border',0,2.0,1],['貴婦軍師','en_chow',1,0.5,0],['柯基短腿將','en_border',0,2.0,2],['二哈狂將','en_dach',0,2.0,0]]};
+function spawnEnemies(round){
+ CV.ents=CV.ents.filter(e=>!e.enemy);
+ (ENEMY_ROUNDS[round]||ENEMY_ROUNDS[1]).forEach(([n,imgKey,bk,gx,gy],i)=>{
+  const pos=grid45(gx,gy);
+  CV.ents.push({id:'e'+i,name:n,pid:'',img:cvImg(ICONS[imgKey]),enemy:true,back:!!bk,homeGx:gx,homeGy:gy,gx:gx-3.5,gy,x:pos.x-525,y:pos.y,homeX:pos.x,homeY:pos.y,hp:100,state:'walkin',st:0,phase:i*1.7,flash:0,knock:0,tint:round>1&&i>0,animTime:0,speed:2.2});
+ });
+}
 async function startBattle(){
  if(!tigerImg)tigerImg=await asset('standee_tiger.txt');
  $('formation').style.display='none';$('nextBtn').classList.add('locked');
@@ -611,7 +622,7 @@ function setWeather(w){weather=w;
  asset(bgName).then(bg=>{if(bg)$('app').style.backgroundImage=`url(${bg})`});
  document.querySelectorAll('.unit:not(.enemy)').forEach((u,i)=>setTimeout(()=>hitFx(u,
   w==='月霧'?'heal':w==='甘霖'?'water':'burn',false,w!=='月霧'),i*90))}
-function startRound(n){reviveEnemies();$('nextBtn').classList.add('locked');
+function startRound(n){reviveEnemies(n);$('nextBtn').classList.add('locked');
  if(n===2)cutin('ROUND 2','守護神柴犬大將軍登場・大技預告！',()=>{
    step=41;setDivine(Math.max(divine,60));guide('Round 2：守護神大技將至，轉月霧回復','轉天氣要25神力：撳發光嘅月霧，全隊治療＋持續回復');autoFight()},ICONS.sunActive);
  if(n===3)cutin('ROUND 3','忠誠嚎叫！敵軍攻速提升',()=>{
@@ -722,14 +733,16 @@ function spawnAmbient(w){CV.ambient=[];const n=w==='甘霖'?150:w==='月霧'?70:
   vx:w==='甘霖'?-260-Math.random()*160:w==='月霧'?18+Math.random()*38:(Math.random()-.5)*36,
   vy:w==='甘霖'?760+Math.random()*420:w==='月霧'?(Math.random()-.5)*10:-46-Math.random()*80,ph:Math.random()*6.28})}
 function drawGroundAura(c,e){const fx=WEATHER_FX[CV.auraWeather],pulse=1+.05*Math.sin(CV.t*4.2+e.phase);
- c.save();c.translate(e.x,e.homeY+8);c.scale(pulse,.46*pulse);c.rotate(CV.t*.35+e.phase);
+ c.save();c.translate(e.x,(e.y||e.homeY)+8);c.scale(pulse,.46*pulse);c.rotate(CV.t*.35+e.phase);
  c.globalAlpha=.28;c.strokeStyle=e.enemy?'#ff5a3c':fx.aura;c.lineWidth=10;c.beginPath();c.arc(0,0,56,0,Math.PI*2);c.stroke();c.globalAlpha=1;
  c.strokeStyle=e.enemy?'rgba(255,90,60,.92)':fx.aura;c.lineWidth=4;c.beginPath();c.arc(0,0,56,0,Math.PI*2);c.stroke();
  c.strokeStyle=e.enemy?'rgba(255,210,190,.85)':fx.aura2;c.lineWidth=2;c.setLineDash([10,8]);c.beginPath();c.arc(0,0,44,0,Math.PI*2);c.stroke();c.setLineDash([]);
  for(let i=0;i<6;i++){const a=i*Math.PI/3;c.fillStyle=e.enemy?'#ffb59f':fx.aura2;c.beginPath();c.arc(Math.cos(a)*56,Math.sin(a)*56,3.2,0,Math.PI*2);c.fill()}
  c.restore()}
 function cvImg(src){const i=new Image();i.src=src;return i}
-function grid45(gx,gy){const tileW=150,tileH=75;return{x:360+gx*tileW+(gy%2?tileW/2:0),y:430+gy*tileH*2.25}}
+const snapHalf=v=>Math.round(v*2)/2;
+function grid45(gx,gy){const tileW=150,tileH=75;gx=snapHalf(gx);return{x:360+gx*tileW+(gy%2?tileW/2:0),y:430+gy*tileH*2.25}}
+function setGridPos(e,gx,gy){e.gx=snapHalf(gx);e.gy=gy;const pos=grid45(e.gx,e.gy);e.x=pos.x;e.y=pos.y;e.homeY=pos.y}
 async function startBattle(){
  $('formation').style.display='none';$('nextBtn').classList.add('locked');
  const bgFiles={'熾陽':'bg_sun.txt','甘霖':'bg_rain.txt','月霧':'bg_moon.txt'};
@@ -740,14 +753,14 @@ async function startBattle(){
  CV.cv=$('cvBattle');CV.ctx=CV.cv.getContext('2d');CV.ents=[];CV.parts=[];CV.slashes=[];CV.nums=[];CV.clouds=[];CV.t=0;CV.last=performance.now();
  CV.bgImgs={};bgData.forEach(([w,d])=>{if(d)CV.bgImgs[w]=cvImg(d)});CV.bgImg=CV.bgImgs[weather];
  CV.weather=weather;CV.auraWeather=weather;CV.trans=null;CV.banner=null;spawnAmbient(weather);
- const allies=[['橘貓重盾','orange',ICONS.st_orange,0],['英短守衛','brit',ICONS.st_brit,0],['虎斑大將','tiger',SIDE.tiger,0],
-  ['無毛火法','hairless',ICONS.st_hairless,1],['白貓國師','white',ICONS.st_white,1],['三花醫俠','calico',SIDE.calico,1]];
- const enemies=[['鬆獅重盾',ICONS.en_chow,0],['邊牧斥候',ICONS.en_border,0],['臘腸射手',ICONS.en_dach,0],
-  ['貴婦軍師',ICONS.en_chow,1],['柯基短腿將',ICONS.en_border,1],['二哈狂將',ICONS.en_dach,1]];
- allies.forEach(([n,id,img,bk],i)=>{const gy=i%3,gx=bk?7.2:5.6,pos=grid45(gx,gy);
-  CV.ents.push({id:'a'+i,name:n,pid:id,img:cvImg(img),enemy:false,back:bk,homeX:pos.x,homeY:pos.y,x:pos.x+520,y:pos.y,hp:100,state:'walkin',st:0,phase:Math.random()*6,flash:0,knock:0,shield:false,animTime:Math.random()*6,speed:300})});
- enemies.forEach(([n,img,bk],i)=>{const gy=i%3,gx=bk?0.4:2.0,pos=grid45(gx,gy);
-  CV.ents.push({id:'e'+i,name:n,pid:'',img:cvImg(img),enemy:true,back:bk,homeX:pos.x,homeY:pos.y,x:pos.x-520,y:pos.y,hp:100,state:'walkin',st:0,phase:Math.random()*6,flash:0,knock:0,tint:bk,animTime:0,speed:300})});
+ /* preset formation is authoritative: read the six placed cells (incl. tutorial swaps).
+    Board rows front/mid/back -> battle half-grid gx 5.5/6.5/7.5; board columns -> lanes gy 0/1/2. */
+ const presetCells=Object.entries(placed).sort((a,b)=>+a[1].dataset.i-+b[1].dataset.i);
+ const allies=presetCells.map(([id,cell])=>{const g=generals.find(x=>x.id===id),i=+cell.dataset.i;
+  return [g.n,id,SIDE[id]||ICONS['st_'+id]||ICONS[id],Math.floor(i/3),5.5+Math.floor(i/3),i%3]});
+ allies.forEach(([n,id,img,row,gx,gy],i)=>{const pos=grid45(gx,gy);
+  CV.ents.push({id:'a'+i,name:n,pid:id,img:cvImg(img),enemy:false,back:row===2,homeGx:gx,homeGy:gy,gx:gx+3.5,gy,x:pos.x+525,y:pos.y,homeX:pos.x,homeY:pos.y,hp:100,state:'walkin',st:0,phase:i*1.3,flash:0,knock:0,shield:false,animTime:i,speed:2.2})});
+ spawnEnemies(1);
  cancelAnimationFrame(CV.raf);CV.raf=requestAnimationFrame(cvLoop);
  cutin('ROUND 1',`熾陽將軍帶隊・入場天氣：${weather}`,()=>{
   step=35;guide('先睇神力！底部金色條係全隊共用','每秒回復，武將技能命中再加神力；轉天氣25、將軍大技50、計策卡30（之後解鎖）');
@@ -761,13 +774,15 @@ function cvLoop(now){CV.raf=requestAnimationFrame(cvLoop);let dt=Math.min(.05,(n
  if(CV.paused)return; if(CV.hitstop>0){CV.hitstop-=dt;dt*=.08} CV.t+=dt;cvUpdate(dt);cvDraw()}
 function cvUpdate(dt){
  for(const e of CV.ents){e.st+=dt;if(e.flash>0)e.flash-=dt;if(e.knock>0)e.knock-=dt*3;
-  if(e.state==='walkin'){const dir=e.enemy?1:-1;e.x+=dir*e.speed*dt;e.animTime+=dt*10*(e.speed/270); /* Gemini anti-slide: animTime+=dt*10*(speed/baseMoveSpeed), base tuned 270 for 228px canvas char */
-   if((e.enemy&&e.x>=e.homeX)||(!e.enemy&&e.x<=e.homeX)){e.x=e.homeX;e.state='idle';e.st=0}}
-  else if(e.state==='attack'){const t=e.st;
-   if(t<.10){e.x=e.homeX+(e.enemy?-26:26)*(t/.10)}
-   else if(t<.18){const k=(t-.10)/.08;e.x=e.homeX+(e.enemy?-26:26)+(e.tx-e.homeX)*k*k}
-   else if(t<.42){const k=(t-.18)/.24;e.x=e.tx+(e.homeX-e.tx)*(1-Math.pow(1-k,3))}
-   else{e.x=e.homeX;e.state='idle';e.st=0}
+  if(e.state==='walkin'){const dir=e.enemy?1:-1;e.gx+=dir*e.speed*dt;e.animTime+=dt*10*(e.speed/2.2);
+   if((e.enemy&&e.gx>=e.homeGx)||(!e.enemy&&e.gx<=e.homeGx)){e.gx=e.homeGx;e.state='idle';e.st=0}
+   const pos=grid45(e.gx,e.gy);e.x=pos.x;e.y=pos.y}
+  else if(e.state==='attack'){const t=e.st,back=e.enemy?-.5:.5;
+   if(t<.10){e.gx=e.homeGx+back*(t/.10);e.gy=e.homeGy}
+   else if(t<.18){const k=(t-.10)/.08;e.gx=(e.homeGx+back)+(e.txGx-(e.homeGx+back))*k*k;e.gy=e.homeGy+(e.txGy-e.homeGy)*k}
+   else if(t<.42){const k=(t-.18)/.24,ease=1-Math.pow(1-k,3);e.gx=e.txGx+(e.homeGx-e.txGx)*ease;e.gy=e.txGy+(e.homeGy-e.txGy)*ease}
+   else{e.gx=e.homeGx;e.gy=e.homeGy;e.state='idle';e.st=0}
+   const pos=grid45(e.gx,e.gy);e.x=pos.x;e.y=pos.y;
    if(!e.hitDone&&t>=.18){e.hitDone=true;cvHit(e.target,e.fxType,e.crit)}}
  }
  CV.slashes=CV.slashes.filter(s=>(s.life-=dt)>0);
@@ -815,7 +830,7 @@ function cvDraw(){const c=CV.ctx;if(!c)return;c.clearRect(0,0,1920,1080);c.save(
   c.beginPath();c.moveTo(p.x,p.y-28);c.lineTo(p.x+75,p.y);c.lineTo(p.x,p.y+28);c.lineTo(p.x-75,p.y);c.closePath();c.stroke()}
  const sorted=[...CV.ents].sort((a,b)=>a.homeY-b.homeY);
  for(const e of sorted){ /* ground aura (weather colour) + shadow */
-  c.fillStyle='rgba(40,22,8,.35)';c.beginPath();c.ellipse(e.x,e.homeY+10,66,17,0,0,Math.PI*2);c.fill();
+  c.fillStyle='rgba(40,22,8,.35)';c.beginPath();c.ellipse(e.x,(e.y||e.homeY)+10,66,17,0,0,Math.PI*2);c.fill();
   drawGroundAura(c,e);
  }
  for(const e of sorted){const baseH=e.back?205:228;
@@ -826,7 +841,7 @@ function cvDraw(){const c=CV.ctx;if(!c)return;c.clearRect(0,0,1920,1080);c.save(
   let sx=1,sy=1;if(atk){if(e.st<.10){sx=1.12;sy=.86}else if(e.st<.18){sx=.92;sy=1.10}}
   const img=e.img;if(!img.complete||!img.naturalWidth)continue;
   const h=baseH*sy,w=h*img.naturalWidth/img.naturalHeight*sx;
-  c.save();c.translate(e.x+(e.knock>0?(e.enemy?-18:18)*e.knock:0),e.homeY+bob);c.rotate(rock);
+  c.save();c.translate(e.x+(e.knock>0?(e.enemy?-18:18)*e.knock:0),(e.y||e.homeY)+bob);c.rotate(rock);
   if(!e.enemy&&e.pid!=='tiger'&&e.pid!=='calico')c.scale(-1,1); /* side sheets already face left */
   if(e.flash>0)c.filter='brightness(3.2)';
   if(e.tint)c.filter='sepia(.5) saturate(1.35) brightness(.92)';
@@ -835,7 +850,7 @@ function cvDraw(){const c=CV.ctx;if(!c)return;c.clearRect(0,0,1920,1080);c.save(
   /* name + hp */
   c.save();c.font='900 25px Huninn,"Zen Maru Gothic",sans-serif';c.textAlign='center';
   c.lineWidth=5;c.strokeStyle='rgba(59,38,25,.9)';c.fillStyle='#fff';
-  const ny=e.homeY-baseH-16;c.strokeText(e.name,e.x,ny);c.fillText(e.name,e.x,ny);
+  const ny=(e.y||e.homeY)-baseH-16;c.strokeText(e.name,e.x,ny);c.fillText(e.name,e.x,ny);
   c.fillStyle='rgba(30,18,8,.78)';c.beginPath();c.roundRect(e.x-52,ny+8,104,11,6);c.fill();
   c.fillStyle=e.enemy?'#d64545':'#4cb963';c.beginPath();c.roundRect(e.x-50,ny+10,100*Math.max(0,e.hp)/100,7,4);c.fill();
   if(e.shield){c.strokeStyle='#5cc8ff';c.lineWidth=3;c.beginPath();c.roundRect(e.x-54,ny+6,108,15,7);c.stroke()}
@@ -898,20 +913,20 @@ function cloudPop(unitEl,portraitId,skillName){const e=typeof unitEl==='string'?
  if(CV.clouds.length>=2)CV.clouds.shift();
  CV.clouds.push({x:e.x,y:e.homeY-330,img:cvImg(ICONS[portraitId]),skill:skillName,tint:AFF_TINT[portraitId]||'#fff3d6',life:1.3})}
 function autoFight(){let n=0;let iv=setInterval(()=>{n++;
- const a=cvEnt('a'+((n-1)%6)),e=cvEnt('e'+(n%3));if(!a||!e){clearInterval(iv);return}
+ const foes=CV.ents.filter(x=>x.enemy&&x.hp>0),a=cvEnt('a'+((n-1)%6)),e=foes.length?foes[n%foes.length]:null;if(!a||!e){clearInterval(iv);return}
  const[skill,fxType]=SKILLS[a.id];if(n%2===1)cloudPop(a.id,PORTRAIT[a.id],skill);
  const selfFx=(fxType==='shield'||fxType==='water');
  a.state='attack';a.st=0;a.hitDone=false;a.fxType=fxType;a.crit=n%3===0;
- a.target=selfFx?a:e;a.tx=selfFx?a.homeX:e.x+118;
+ a.target=selfFx?a:e;a.txGx=selfFx?a.homeGx:snapHalf(e.homeGx+.5);a.txGy=selfFx?a.homeGy:e.homeGy;
  setDivine(divine+9);
  CV.nums.push({x:a.x,y:a.homeY-300,v:'+9 神力',col:'#ffd34d',life:.9,crit:false});
  if(fxType==='bleed')setTimeout(()=>cvHit(a,'heal',false),500);
- setTimeout(()=>{if(e.hp>0){e.state='attack';e.st=0;e.hitDone=false;e.fxType='knock';e.crit=false;e.target=a;e.tx=a.x-118}},900);
+ setTimeout(()=>{if(e.hp>0){e.state='attack';e.st=0;e.hitDone=false;e.fxType='knock';e.crit=false;e.target=a;e.txGx=snapHalf(a.homeGx-.5);e.txGy=a.homeGy}},900);
  if(n>=5)clearInterval(iv)},1500)}
 function hitFx(el,type='burn',crit=false){const e=typeof el==='string'?cvEnt(el):cvEnt(el&&el.id);if(e)cvHit(e,type,crit)}
 function dmg(el,v){const e=cvEnt(el&&el.id);if(e)CV.nums.push({x:e.x,y:e.homeY-255,v:String(v),col:'#fff',life:.75,crit:false})}
 function damageAll(v){CV.ents.filter(e=>e.enemy).forEach((e,i)=>setTimeout(()=>{cvHit(e,'burn',true);e.hp=0},i*160))}
-function reviveEnemies(){CV.ents.filter(e=>e.enemy).forEach(e=>{e.hp=100;e.x=e.homeX;e.state='idle'})}
+function reviveEnemies(round){spawnEnemies(round||1)}
 const _setWeather=setWeather;
 setWeather=function(w){const from=CV.trans?CV.trans.to:CV.weather;weather=w;
  document.querySelectorAll('.wBtn').forEach(x=>x.classList.toggle('on',x.dataset.w===w));
@@ -933,6 +948,7 @@ if(_shotW&&_shotW.startsWith('weather')){const target={'weather-rain':'甘霖','
 if(new URLSearchParams(location.search).get('export'))setTimeout(()=>{
  const a=document.createElement('a');a.download='meow-shot.png';a.href=CV.cv.toDataURL('image/png');a.click()},4200);
 
+/* tut17: preset formation + per-round enemies + half-grid movement */
 /* tut15 battle HUD state */
 function updateBattleHud(){
  const hud=$('hud'),status=$('battleStatus');if(!hud||!status)return;
