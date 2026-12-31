@@ -10,10 +10,16 @@ body{margin:0;background:#241708;color:#3b2619;overflow:hidden;height:100dvh;dis
 .pulse{animation:p 1s infinite}@keyframes p{50%{box-shadow:0 0 0 7px #ffd34d99}}
 button{border:2px solid #5c3d2e;background:linear-gradient(#ffd98a,#f2a93b);border-radius:999px;padding:.7cqh 1.6cqw;font-weight:900;font-size:1.55cqh;cursor:pointer;color:#4a2c08}
 /* formation layout */
-#formation{position:absolute;inset:0;display:grid;grid-template-rows:5.2% minmax(0,1fr) 9.6%;padding:1.5cqh .8cqw;gap:1.1cqh}
-#topbar{display:flex;align-items:center;justify-content:center;gap:1cqw;padding:0 1cqw}
-#guide{font-weight:900;font-size:2.15cqh;text-align:center;line-height:1.15}
-#guide small{display:block;font-weight:600;font-size:1.35cqh;color:#6e5038}
+#formation{position:absolute;inset:0;display:grid;grid-template-rows:minmax(0,1fr) 9.6%;padding:.8cqh .8cqw;gap:.8cqh}
+/* Moon grand NPC guide */
+#npcGuide{position:absolute;top:1cqh;right:.8cqw;z-index:170;display:flex;align-items:flex-start;gap:.7cqw;pointer-events:none;max-width:34cqw;filter:drop-shadow(0 8px 16px rgba(40,24,60,.35))}
+#npcBubble{position:relative;background:linear-gradient(180deg,#fffdf4,#f3e7ff);border:2px solid rgba(125,107,196,.75);border-radius:20px;padding:1.1cqh 1.1cqw;margin-top:2.2cqh}
+#npcBubble::after{content:'';position:absolute;right:-1.15cqh;top:38%;width:2cqh;height:2cqh;background:#f7efff;border-top:2px solid rgba(125,107,196,.75);border-right:2px solid rgba(125,107,196,.75);transform:rotate(45deg)}
+#npcName{font-size:1.35cqh;font-weight:1000;color:#6d55b8;letter-spacing:.08em}
+#guide{font-weight:900;font-size:2cqh;line-height:1.25;color:#3b2619}
+#guide small{display:block;font-weight:700;font-size:1.4cqh;color:#6e5038;margin-top:.35cqh}
+#npcImg{width:11.5cqh;height:15cqh;object-fit:cover;object-position:50% 12%;border-radius:46% 46% 42% 42%/38% 38% 30% 30%;border:2.5px solid #fff;box-shadow:0 0 0 2px rgba(125,107,196,.8),0 0 22px rgba(168,140,255,.85);animation:npcFloat 2.4s ease-in-out infinite;flex:none;background:#e9e2ff}
+@keyframes npcFloat{50%{transform:translateY(-.8cqh) rotate(-1.5deg)}}
 #main{display:grid;grid-template-columns:26% 13% minmax(0,1fr);gap:.45cqw;min-height:0}
 #leftPanel{display:flex;flex-direction:column;overflow:hidden;padding:1cqh .7cqw}
 #leftPanel h3,#bonds h3{margin:.2cqh 0 .7cqh;font-size:1.6cqh;color:#3b2619;flex:none}
@@ -147,7 +153,7 @@ body.shake #app{animation:shk .26s}
 /* tutorial spotlight: full-screen grey dim, only current target bright */
 #spotDim{position:absolute;inset:0;z-index:150;pointer-events:none;display:none}
 #spotDim i{position:absolute;display:block;background:rgba(38,38,44,.58);backdrop-filter:grayscale(.9) brightness(.62);-webkit-backdrop-filter:grayscale(.9) brightness(.62)}
-.spotTarget{outline:3px solid #ffd34d!important;outline-offset:2px;box-shadow:0 0 0 6px rgba(255,211,77,.35),0 0 26px 8px rgba(255,190,60,.75)!important;filter:none!important;opacity:1!important;animation:spotPulse 1s ease-in-out infinite}
+.spotTarget{outline:3.5px solid #ffd34d!important;outline-offset:3px;box-shadow:0 0 0 7px rgba(255,211,77,.4),0 0 34px 12px rgba(255,190,60,.9),inset 0 0 18px rgba(255,230,150,.75)!important;filter:brightness(1.12) saturate(1.15)!important;opacity:1!important;animation:spotPulse .9s ease-in-out infinite;z-index:160}
 @keyframes spotPulse{50%{box-shadow:0 0 0 10px rgba(255,211,77,.18),0 0 38px 14px rgba(255,190,60,.95)}}
 
 /* soft borders throughout */
@@ -181,9 +187,26 @@ button{border:1.5px solid rgba(122,84,54,.65);box-shadow:0 4px 12px rgba(62,38,1
 #dClose{align-self:flex-end}
 @media(max-width:760px){#detail .panel{grid-template-columns:1fr}#dLeft{min-height:34cqh;border-radius:26px 26px 0 0}#dPortrait{height:32cqh}}
 @media(max-width:760px){#main{grid-template-columns:31% minmax(0,1fr)}#bonds{display:none}#board{width:min(66cqh,62cqw)}}
+
+/* lively entry animation */
+@keyframes enterLeft{0%{opacity:0;transform:translateX(-6cqw) rotate(-1.5deg)}70%{opacity:1;transform:translateX(.6cqw) rotate(.5deg)}100%{opacity:1;transform:none}}
+@keyframes enterUp{0%{opacity:0;transform:translateY(6cqh)}70%{opacity:1;transform:translateY(-.8cqh)}100%{opacity:1;transform:none}}
+@keyframes enterPop{0%{opacity:0;transform:scale(.82) rotate(-2deg)}65%{opacity:1;transform:scale(1.045) rotate(1deg)}100%{opacity:1;transform:scale(1)}}
+@keyframes enterNpc{0%{opacity:0;transform:translate(8cqw,-6cqh) rotate(8deg) scale(.7)}60%{opacity:1;transform:translate(-.8cqw,1cqh) rotate(-3deg) scale(1.06)}82%{transform:translateY(-.7cqh) rotate(1.5deg)}100%{opacity:1;transform:none}}
+@keyframes wiggle{0%,100%{transform:rotate(-1.6deg) scale(1)}50%{transform:rotate(1.6deg) scale(1.06)}}
+#leftPanel{animation:enterLeft .75s cubic-bezier(.2,1.35,.35,1) both}
+#bonds{animation:enterUp .75s .12s cubic-bezier(.2,1.35,.35,1) both}
+#board{animation:enterPop .8s .2s cubic-bezier(.2,1.35,.35,1) both}
+#bottomBar{animation:enterUp .7s .32s cubic-bezier(.2,1.35,.35,1) both}
+#npcGuide{animation:enterNpc .95s .45s cubic-bezier(.2,1.45,.35,1) both}
+#grandRoster .icon,#roster .icon{animation:enterPop .55s cubic-bezier(.2,1.5,.35,1) both}
+#grandRoster .icon:nth-child(2){animation-delay:.14s}#grandRoster .icon:nth-child(3){animation-delay:.24s}
+#roster .icon:nth-child(3n+2){animation-delay:.1s}#roster .icon:nth-child(3n){animation-delay:.2s}#roster .icon:nth-child(n+7){animation-delay:.3s}
+#nextBtn.pulse{animation:wiggle 1.15s ease-in-out infinite}
+#app{animation:appZoom 14s ease-in-out infinite alternate;background-size:104%}
+@keyframes appZoom{to{background-size:110%}}
 </style></head><body><div id="app">
 <section id="formation">
- <div id="topbar" class="panel"><div id="guide">歡迎嚟到喵之王朝<small>第一關：狗王國教學</small></div></div>
  <div id="main">
   <aside id="leftPanel" class="panel">
    <h3>三大將軍（3選1）</h3><div id="grandRoster"></div>
@@ -213,6 +236,7 @@ button{border:1.5px solid rgba(122,84,54,.65);box-shadow:0 4px 12px rgba(62,38,1
 <div id="cutin"><img id="cutImg" alt=""><div class="banner panel"><h1 id="cutTitle">ROUND 1</h1><p id="cutSub"></p></div></div>
 <div id="grandSlide"><div class="beam"></div><div class="ultName" id="ultName">天火降臨</div><div class="ultSub" id="ultSub"></div><img id="grandImg" alt="熾陽將軍"></div>
 <div id="spotDim"></div>
+<div id="npcGuide"><div id="npcBubble"><div id="npcName">🌙 月霧將軍</div><div id="guide">歡迎嚟到喵之王朝<small>第一關：狗王國教學，跟住發光嘅位置做啦</small></div></div><img id="npcImg" alt="月霧將軍"></div>
 <div id="detail"><div class="panel"><div id="dLeft" title="撳角色"><img id="dPortrait" alt=""><div id="dTapHint">撳下佢啦</div></div><div id="dRight"><h2 id="dName"></h2><div id="dChips"></div><div id="dStats"></div><div id="dSkills"></div><div id="dImgs"></div><button id="dClose" onclick="detail.style.display='none'">關閉</button></div></div></div>
 </div>
 <script>
@@ -290,15 +314,14 @@ function placeGrand(id,slot){
  document.querySelectorAll('.grandSlot').forEach(sl=>sl.classList.remove('pulse'));if(step===1)advance()}
 function checkFormation(){renderBonds();
  if(step===2){let b=$('nextBtn');b.textContent='排陣完成，出戰';b.classList.remove('locked');b.classList.add('pulse');guide('預設陣容已排好，可拖拉換位','前排橘貓英短虎斑，後排無毛白貓三花；確認就出戰')}}
-function guide(t,sub=''){ $('guide').innerHTML=t+(sub?`<small>${sub}</small>`:'');
- let bb=$('battleBannerText');if(bb)bb.innerHTML=t+(sub?`<small>${sub}</small>`:'')}
+function guide(t,sub=''){ $('guide').innerHTML=t+(sub?`<small>${sub}</small>`:'')}
 function lockAll(lock){document.querySelectorAll('#hud button,.wBtn').forEach(b=>b.classList.toggle('locked',lock))}
 function advance(){step++;renderStep()}
 function renderStep(){
  const btn=$('nextBtn');
  if(step===1){guide('第一步：三大將軍3選1，拖熾陽將軍去前邊位','平衡預設：將軍企前；拖去發光嘅前邊位');btn.classList.add('locked');grandIcon.classList.add('pulse');document.querySelector('.grandSlot[data-grand="top"]').classList.add('pulse')}
  if(step===2){guide('第二步：預設6武將已入陣，拖拉換位','固定陣容唔換人；拖發光武將換位');btn.textContent='排陣完成，出戰';btn.classList.remove('locked');btn.classList.add('pulse')}
- if(step===25){guide('第三步：揀入場天氣——熾陽','熾陽全隊攻擊提升，技能命中疊燃燒；撳發光嘅熾陽');btn.classList.add('locked');btn.textContent='揀天氣'}
+ if(step===25){guide('第三步：揀入場天氣——熾陽','熾陽全隊攻擊提升，技能命中疊燃燒；撳發光嘅熾陽');btn.classList.add('locked');btn.textContent='揀天氣';document.querySelectorAll('.wBtn').forEach(b=>b.classList.toggle('locked',b.dataset.w!=='熾陽'))}
  if(step===3){guide('排陣完成！撳「出戰」','入場會180度轉向，敵軍喺左，我方立牌喺右');btn.textContent='出戰';btn.classList.remove('locked');btn.classList.add('pulse')}
 }
 $('nextBtn').onclick=()=>{
@@ -310,7 +333,7 @@ $('nextBtn').onclick=()=>{
     setTimeout(()=>startRound(2),1100)})}
  else if(step===43){startRound(3)}
  else if(step===53){grandUlt('天火降臨','熾陽將軍大技・全體200%魔法＋燃燒',()=>{damageAll(200);step=5;guide('打得好！三回合教學完成','之後自由排陣，雙擊icon睇技能詳細');$('nextBtn').textContent='自由排陣';$('nextBtn').classList.remove('locked')})}
- else if(step===5){free=true;$('battle').style.display='none';$('hud').style.display='none';$('formation').style.display='grid';$('cards').style.display='flex';$('bottomHint').style.display='none';document.querySelectorAll('#grandRoster .locked,#roster .notPreset').forEach(e=>e.classList.remove('locked','notPreset'));guide('自由排陣已解放','雙擊任何icon睇技能詳細');$('nextBtn').textContent='完成教學'}
+ else if(step===5){free=true;$('battle').style.display='none';$('hud').style.display='none';$('formation').style.display='grid';$('cards').style.display='flex';$('bottomHint').style.display='none';document.querySelectorAll('#grandRoster .locked,#roster .notPreset').forEach(e=>e.classList.remove('locked','notPreset'));guide('自由排陣已解放','雙擊任何icon睇技能詳細');$('nextBtn').textContent='完成教學';setTimeout(()=>$('npcGuide').style.display='none',2600)}
  else if(step===6){guide('教學完成','鼠國、鳥國教學接住做');$('nextBtn').textContent='重新教學';step=-1}
  else if(step===-1)location.reload();
  if(step===5&&free)step=6;
@@ -332,7 +355,7 @@ CARDS.forEach(n=>{let d=document.createElement('div');d.className='card';d.textC
 document.querySelectorAll('.wBtn').forEach(b=>b.onclick=()=>{
  if(step===25){if(b.dataset.w!=='熾陽')return guide('教學先用熾陽開局','之後自由排陣先試甘霖／月霧');
   weather='熾陽';document.querySelectorAll('.wBtn').forEach(x=>x.classList.toggle('on',x===b));
-  step=3;renderStep();$('nextBtn').classList.remove('locked');return}
+  step=3;renderStep();lockAll(true);$('nextBtn').classList.remove('locked');return}
  if(!free)return guide('入場天氣：熾陽','教學跟住流程，之後先自由轉');
  weather=b.dataset.w;document.querySelectorAll('.wBtn').forEach(x=>x.classList.toggle('on',x===b));guide('起始天氣：'+weather)});
 document.querySelectorAll('[data-save]').forEach(b=>{
@@ -345,7 +368,7 @@ async function startBattle(){
  $('formation').style.display='none';$('nextBtn').classList.add('locked');
  let bg=await asset('bg_sun.txt');if(bg)$('app').style.backgroundImage=`url(${bg})`;
  const b=$('battle');b.style.display='block';b.innerHTML='';
- b.innerHTML='<div id="groundGrid"></div><div id="battleBanner"><div class="panel" id="battleBannerText">ROUND 1</div></div>';
+ b.innerHTML='<div id="groundGrid"></div>';
  for(let i=0;i<26;i++){let p=document.createElement('div');p.className='ambient';
   let sz=.35+Math.random()*.5;p.style.cssText=`left:${Math.random()*100}%;top:${35+Math.random()*55}%;width:${sz}cqh;height:${sz}cqh;background:#ffd98a;box-shadow:0 0 1cqh #ffb03a;animation-duration:${3+Math.random()*4}s;animation-delay:${-Math.random()*4}s`;
   b.appendChild(p)}
@@ -527,10 +550,7 @@ function spotClickable(){
  if(step===6||step===-1)return[$('nextBtn')];
  return null;
 }
-function spotGuideEl(){
- if($('battle').style.display==='block')return document.querySelector('#battleBanner .panel');
- return $('topbar');
-}
+function spotGuideEl(){return $('npcGuide')}
 function updateSpotlight(){
  const dim=$('spotDim'),targets=spotClickable();
  if(!targets||!targets.length){dim.style.display='none';
@@ -576,6 +596,7 @@ function spotBlock(e){
 document.addEventListener('wheel',e=>{if(spotClickable())e.preventDefault()},{capture:true,passive:false});
 window.addEventListener('resize',updateSpotlight);
 setInterval(updateSpotlight,250);
+$('npcImg').src=ICONS.moonActive||ICONS.moon;
 updateSpotlight();
 lockAll(true);
 /* screenshot hooks for review: ?shot=formation|battle|attack */
