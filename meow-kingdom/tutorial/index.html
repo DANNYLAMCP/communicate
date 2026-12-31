@@ -846,14 +846,14 @@ function cvDraw(){const c=CV.ctx;if(!c)return;c.clearRect(0,0,1920,1080);c.save(
  for(const e of sorted){const baseH=e.grand?150:(e.back?118:132);
   const walking=e.state==='walkin',atk=e.state==='attack';
   const bakedWalk=walking&&e.pid==='tiger'&&walkImg.complete&&walkImg.naturalWidth;
-  const bob=bakedWalk?0:walking?Math.abs(Math.sin(CV.t*11+e.phase))*-9:Math.sin(CV.t*2.6+e.phase)*4;
-  const rock=bakedWalk?0:walking?Math.sin(CV.t*11+e.phase)*.055:Math.sin(CV.t*2.2+e.phase)*.015;
+  const bob=bakedWalk?0:walking?Math.abs(Math.sin(CV.t*7+e.phase))*-9:Math.sin(CV.t*2.6+e.phase)*4;
+  const rock=bakedWalk?0:walking?Math.sin(CV.t*7+e.phase)*.055:Math.sin(CV.t*2.2+e.phase)*.015;
   let sx=1,sy=1;if(atk){if(e.st<.10){sx=1.12;sy=.86}else if(e.st<.18){sx=.92;sy=1.10}}
   const img=e.img;if(!img.complete||!img.naturalWidth)continue;
   const h=baseH*sy,w=h*img.naturalWidth/img.naturalHeight*sx;
   c.save();c.translate(e.x+(e.knock>0?(e.enemy?-18:18)*e.knock:0),(e.y||e.homeY)+bob);c.rotate(rock);
-  if(!e.enemy&&e.pid!=='tiger'&&e.pid!=='calico')c.scale(-1,1); /* side sheets already face left */
-  if(e.flash>0)c.filter='brightness(3.2)';
+  if(e.grand)c.scale(-1,1); /* tut30: ally side standees face left; grand icon flipped to face left */
+  if(e.flash>0)c.filter='brightness(1.9)';
   if(e.tint)c.filter='sepia(.5) saturate(1.35) brightness(.92)';
   c.globalAlpha=e.hp<=0?.32:1;
   if(bakedWalk){const fh=baseH/.8,fr=Math.floor(e.animTime)%6;c.drawImage(walkImg,fr*256,0,256,256,-fh/2,-fh*.94,fh,fh)}else c.drawImage(img,-w/2,-h*.94,w,h);c.restore();
@@ -908,7 +908,7 @@ function cvDraw(){const c=CV.ctx;if(!c)return;c.clearRect(0,0,1920,1080);c.save(
  if(CV.flash>0){c.fillStyle=`rgba(255,244,214,${Math.min(.32,CV.flash)})`;c.fillRect(0,0,1920,1080)}
 }
 function cvHit(target,type,crit){if(!target)return;const fx=FX[type]||FX.burn;
- target.flash=.09;target.knock=1;CV.hitstop=.055;CV.flash=.32;CV.shake=1;
+ target.flash=.07;target.knock=.7;CV.hitstop=.03;CV.flash=0;CV.shake=.35; /* tut30 no screen flash */
  CV.slashes.push({x:target.x,y:target.homeY-120,dir:target.enemy?1:-1,fx,life:.24});
  for(let i=0;i<16;i++){const a=Math.random()*Math.PI*2,sp=120+Math.random()*260;
   CV.parts.push({x:target.x,y:target.homeY-120,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-140,r:3+Math.random()*5,col:fx.c2,life:.5+Math.random()*.3})}
@@ -1638,7 +1638,7 @@ CV.cols=30;CV.rows=20;CV.combatActive=false;CV.focusId=null;CV.grandSide='top';C
 /* rectangular board: x 0..29 (enemy left -> ally right), y 0..19 */
 grid45=function(gx,gy){return{x:150+gx*54,y:178+gy*38}};
 function syncXY(e){const p=grid45(e.gx,e.gy);e.x=p.x;e.y=p.y;e.homeY=p.y}
-function makeEnt(o){const e=Object.assign({hp:100,state:'walkin',st:0,phase:Math.random()*6,flash:0,knock:0,shield:false,animTime:0,speed:2.35,cd:.4+Math.random()*.5,range:1,fxType:'burn',crit:false,hitDone:false},o);syncXY(e);return e}
+function makeEnt(o){const e=Object.assign({hp:100,state:'walkin',st:0,phase:Math.random()*6,flash:0,knock:0,shield:false,animTime:0,speed:1.55,cd:.4+Math.random()*.5,range:1,fxType:'burn',crit:false,hitDone:false},o);syncXY(e);return e}
 spawnEnemies=function(round){
  CV.ents=CV.ents.filter(e=>!e.enemy);
  (ROUND_POS[round]||ROUND_POS[1]).forEach(([name,gx,gy],i)=>{
@@ -1683,7 +1683,7 @@ cvUpdate=function(dt){
  if(CV.combatActive){CV.divineRegenAcc=(CV.divineRegenAcc||0)+dt*2;if(CV.divineRegenAcc>=1){const g=Math.floor(CV.divineRegenAcc);CV.divineRegenAcc-=g;setDivine(divine+g)}}
  for(const e of CV.ents){
   if(e.hp<=0)continue;
-  e.animTime+=dt*10;
+  e.animTime+=dt*6.5;
   if(e.state==='walkin'){
    const dir=e.enemy?1:-1;e.gx+=dir*e.speed*dt;
    if((e.enemy&&e.gx>=e.homeGx)||(!e.enemy&&e.gx<=e.homeGx)){e.gx=e.homeGx;e.state='idle';e.st=0}
@@ -1692,22 +1692,22 @@ cvUpdate=function(dt){
   if(!CV.combatActive){syncXY(e);continue}
   if(e.state==='attack'){
    e.st+=dt;const t=e.st;
-   if(t<.16){const k=t/.16;e.gx=e.atkFromGx+(e.atkToGx-e.atkFromGx)*k;e.gy=e.atkFromGy+(e.atkToGy-e.atkFromGy)*k}
-   else if(t<.34){const k=(t-.16)/.18;e.gx=e.atkToGx+(e.atkFromGx-e.atkToGx)*k;e.gy=e.atkToGy+(e.atkFromGy-e.atkToGy)*k}
+   if(t<.28){const k=t/.28;e.gx=e.atkFromGx+(e.atkToGx-e.atkFromGx)*k;e.gy=e.atkFromGy+(e.atkToGy-e.atkFromGy)*k}
+   else if(t<.58){const k=(t-.28)/.30;e.gx=e.atkToGx+(e.atkFromGx-e.atkToGx)*k;e.gy=e.atkToGy+(e.atkFromGy-e.atkToGy)*k}
    else{e.gx=e.atkFromGx;e.gy=e.atkFromGy;e.state='idle';e.st=0}
-   if(!e.hitDone&&t>=.16){e.hitDone=true;if(e.target&&e.target.hp>0){cvHit(e.target,e.fxType,e.crit);if(!e.enemy)setDivine(divine+4)}}
+   if(!e.hitDone&&t>=.28){e.hitDone=true;if(e.target&&e.target.hp>0){cvHit(e.target,e.fxType,e.crit);if(!e.enemy)setDivine(divine+4)}}
    syncXY(e);continue;
   }
   const foe=nearestFoe(e);if(!foe){syncXY(e);continue}
   const dx=foe.gx-e.gx,dy=foe.gy-e.gy,dist=Math.hypot(dx,dy);
   e.cd-=dt;
   if(dist>e.range+.05){
-   const sp=e.grand?1.55:2.05;
+   const sp=e.grand?1.0:1.35;
    e.gx+=dx/dist*sp*dt;e.gy+=dy/dist*sp*dt*.72;
    e.gx=Math.max(0,Math.min(29,e.gx));e.gy=Math.max(0,Math.min(19,e.gy));
    e.state='walk';
   }else if(e.cd<=0){
-   e.cd=e.range>1?1.55:1.15;e.state='attack';e.st=0;e.hitDone=false;e.target=foe;
+   e.cd=e.range>1?2.0:1.6;e.state='attack';e.st=0;e.hitDone=false;e.target=foe;
    e.fxType=e.enemy?'knock':(e.grand?'burn':({cow:'knock',orange:'shield',ragdoll:'heal',calico:'bleed',black:'knock',white:'water'}[e.pid]||'burn'));
    e.crit=Math.random()<.22;
    e.atkFromGx=e.gx;e.atkFromGy=e.gy;
@@ -1729,12 +1729,12 @@ cvDraw=function(){
  prevCvDraw();
  const c=CV.ctx;if(!c)return;
  c.save();
- c.strokeStyle='rgba(255,246,229,.20)';c.lineWidth=1.4;
+ c.strokeStyle='rgba(255,246,229,.07)';c.lineWidth=1;
  const x0=150-27,y0=178-19;
  for(let i=0;i<=30;i++){c.beginPath();c.moveTo(x0+i*54,y0);c.lineTo(x0+i*54,y0+20*38);c.stroke()}
  for(let j=0;j<=20;j++){c.beginPath();c.moveTo(x0,y0+j*38);c.lineTo(x0+30*54,y0+j*38);c.stroke()}
- c.strokeStyle='rgba(231,190,106,.75)';c.lineWidth=3;c.strokeRect(x0,y0,30*54,20*38);
- c.font='900 20px Huninn,sans-serif';c.fillStyle='rgba(255,246,229,.92)';c.textAlign='left';
+ c.strokeStyle='rgba(231,190,106,.32)';c.lineWidth=2;c.strokeRect(x0,y0,30*54,20*38);
+ c.font='900 20px Huninn,sans-serif';c.fillStyle='rgba(255,246,229,.45)';c.textAlign='left';
  c.fillText('30 × 20',x0+10,y0+26);
  c.restore();
 };
@@ -1836,6 +1836,61 @@ document.addEventListener('click',e=>{
 const prevStartRound29=startRound;startRound=function(n){CV.combatActive=false;prevStartRound29(n)};
 window.__tut29={state:()=>({step,cols:CV.cols,rows:CV.rows,grandSide:CV.grandSide,combat:CV.combatActive,
  ents:CV.ents.map(e=>({id:e.id,name:e.name,pid:e.pid,gx:+e.gx.toFixed(2),gy:+e.gy.toFixed(2),range:e.range,state:e.state,hp:e.hp}))})};
+})();
+</script>
+
+<style>
+/* ===== tut30 weather circles bigger + long-press tooltip ===== */
+#hud .hudW{width:10.6cqh!important;height:10.6cqh!important;min-width:10.6cqh!important;font-size:1.8cqh!important}
+#hud .hudW .wCircle{width:6.4cqh!important;height:6.4cqh!important}
+#hud.mk-magic-hud{grid-template-columns:1.1fr auto 300px!important}
+#weatherTip{position:fixed;left:50%;bottom:17cqh;transform:translateX(-50%) translateY(8px);z-index:1200;max-width:min(620px,86vw);
+ background:#f7ecd7;color:#3b2619;border:3px solid #5c3d2e;border-radius:20px;padding:16px 20px;font-weight:800;line-height:1.55;
+ box-shadow:0 18px 44px rgba(30,16,6,.45);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;text-align:center}
+#weatherTip.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#weatherTip b{font-size:1.25em}
+</style>
+<script>
+/* ===== tut30: ult actually works + weather long-press ===== */
+(function(){
+const WTIP={
+ '熾陽':'<b>熾陽</b>（消耗25）<br>轉場效果：全隊攻擊+10%，持續8秒<br>持續效果：全隊攻擊+15%・燃燒傷害+20%・熾陽適性技能命中疊1層燃燒',
+ '甘霖':'<b>甘霖</b>（消耗25）<br>轉場效果：淨化全場負面效果<br>持續效果：護盾量翻倍・全場攻擊-20%',
+ '月霧':'<b>月霧</b>（消耗25）<br>轉場效果：全隊回復700血量<br>持續效果：每5秒回復300・神力回復+2/秒・月霧適性治療+20%／魔攻+20%'};
+let tip=document.getElementById('weatherTip');
+if(!tip){tip=document.createElement('div');tip.id='weatherTip';document.body.appendChild(tip)}
+let pressTimer=0,longPressed=false;
+document.querySelectorAll('.hudW').forEach(b=>{
+ const show=()=>{longPressed=true;tip.innerHTML=WTIP[b.dataset.w]||b.dataset.w;tip.classList.add('show')};
+ const hide=()=>{clearTimeout(pressTimer);setTimeout(()=>tip.classList.remove('show'),120)};
+ b.addEventListener('pointerdown',()=>{longPressed=false;clearTimeout(pressTimer);pressTimer=setTimeout(show,450)});
+ ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,hide));
+ b.addEventListener('contextmenu',e=>e.preventDefault());
+ b.title='長按查看天氣效果';
+});
+/* suppress weather switch click after long-press */
+document.addEventListener('click',e=>{
+ if(longPressed&&e.target.closest&&e.target.closest('.hudW')){e.preventDefault();e.stopPropagation();longPressed=false}
+},true);
+/* ult: direct handling in capture phase, bypasses spotlight lock that ate clicks at step35 */
+let ultBusy=false;
+document.addEventListener('click',e=>{
+ const btn=e.target.closest&&e.target.closest('#grandUltBtn');
+ if(!btn)return;
+ e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+ if(ultBusy)return;
+ if(window.BattleIntroFlow&&BattleIntroFlow.isIntroFreeze){guide('定格介紹緊神力','撳「開始戰鬥」先開打，大技要50神力');return}
+ if(divine<50){guide('神力未夠50','技能命中同每秒回復會儲神力，夠50先放到天火降臨');return}
+ ultBusy=true;setDivine(divine-50);CV.combatActive=true;
+ const wasStep=step;
+ grandUlt('天火降臨','熾陽將軍大技・全體200%魔法＋燃燒',()=>{
+  damageAll(200);ultBusy=false;
+  if(wasStep===4||wasStep===35){step=41;setTimeout(()=>startRound(2),900)}
+  else if(wasStep===53){step=5;guide('打得好！三回合教學完成','之後自由排陣，雙擊icon睇技能詳細');
+   const nb=$('nextBtn');nb.textContent='自由排陣';nb.classList.remove('locked');nb.style.display=''}
+ });
+},true);
+window.__tut30={ultBusy:()=>ultBusy,tip:()=>tip.classList.contains('show')};
 })();
 </script>
 </body></html>
