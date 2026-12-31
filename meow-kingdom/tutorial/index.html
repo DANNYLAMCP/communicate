@@ -624,17 +624,17 @@ function setWeather(w){weather=w;
   w==='月霧'?'heal':w==='甘霖'?'water':'burn',false,w!=='月霧'),i*90))}
 function startRound(n){reviveEnemies(n);$('nextBtn').classList.add('locked');
  if(n===2)cutin('ROUND 2','守護神柴犬大將軍登場・大技預告！',()=>{
-   step=41;setDivine(Math.max(divine,60));guide('Round 2：守護神大技將至，轉月霧回復','轉天氣要25神力：撳發光嘅月霧，全隊治療＋持續回復');autoFight()},ICONS.sunActive);
+   step=41;guide('Round 2：守護神大技將至，轉月霧回復','轉天氣要25神力：撳發光嘅月霧，全隊治療＋持續回復');autoFight()},ICONS.sunActive);
  if(n===3)cutin('ROUND 3','忠誠嚎叫！敵軍攻速提升',()=>{
-   step=51;setDivine(Math.max(divine,80));guide('Round 3：敵軍加速，先轉甘霖防守','轉天氣要25神力：撳發光嘅甘霖，全場攻擊下降，護盾加倍');autoFight()},ICONS.sunActive)}
+   step=51;guide('Round 3：敵軍加速，先轉甘霖防守','轉天氣要25神力：撳發光嘅甘霖，全場攻擊下降，護盾加倍');autoFight()},ICONS.sunActive)}
 document.querySelectorAll('.hudW').forEach(b=>b.onclick=()=>{
  const w=b.dataset.w;
- if(step===41){if(w!=='月霧')return guide('大技將至，先轉月霧回復','撳發光嘅月霧');
+ if(step===41){if(w!=='月霧')return guide('大技將至，先轉月霧回復','撳發光嘅月霧');if(divine<25)return guide('神力未夠25','等回復同命中儲神力，夠25先轉到月霧');
   setDivine(divine-25);setWeather(w);step=42;guide('回復完成！撳集火打守護神','集火：全隊優先攻擊指定敵人');return}
- if(step===51){if(w!=='甘霖')return guide('敵軍加速中，先轉甘霖防守','撳發光嘅甘霖');
+ if(step===51){if(w!=='甘霖')return guide('敵軍加速中，先轉甘霖防守','撳發光嘅甘霖');if(divine<25)return guide('神力未夠25','等回復同命中儲神力，夠25先轉到甘霖');
   setDivine(divine-25);setWeather(w);step=52;guide('守住啦！嚎叫結束，轉返熾陽輸出','撳發光嘅熾陽，準備大技收尾');return}
- if(step===52){if(w!=='熾陽')return guide('轉返熾陽先有輸出','撳發光嘅熾陽');
-  setDivine(divine-25);setWeather(w);step=53;setDivine(100);
+ if(step===52){if(w!=='熾陽')return guide('轉返熾陽先有輸出','撳發光嘅熾陽');if(divine<25)return guide('神力未夠25','等回復同命中儲神力，夠25先轉到熾陽');
+  setDivine(divine-25);setWeather(w);step=53;
   guide('神力儲滿！放將軍大技收尾','天火降臨：全體200%魔法＋燃燒');
   $('nextBtn').textContent='放將軍大技';$('nextBtn').classList.remove('locked');return}
  if(free)setWeather(w)});
@@ -699,7 +699,7 @@ function updateSpotlight(){
 function spotBlock(e){
  const targets=spotClickable();if(!targets)return;
  if(!targets.length){e.preventDefault();e.stopPropagation();return}
- if(e.type==='dblclick'){e.preventDefault();e.stopPropagation();return}
+ if(e.type==='dblclick'){if(e.target.closest&&e.target.closest('.icon'))return;e.preventDefault();e.stopPropagation();return}
  const ok=targets.some(el=>el===e.target||el.contains(e.target));
  if(!ok){e.preventDefault();e.stopPropagation()}
 }
@@ -856,6 +856,7 @@ function cvDraw(){const c=CV.ctx;if(!c)return;c.clearRect(0,0,1920,1080);c.save(
   if(e.flash>0)c.filter='brightness(1.9)';
   if(e.tint)c.filter='sepia(.5) saturate(1.35) brightness(.92)';
   c.globalAlpha=1;
+  c.shadowColor='rgba(255,250,235,.95)';c.shadowBlur=7; /* tut43 white edge */
   if(bakedWalk){const fh=baseH/.8,fr=Math.floor(e.animTime)%6;c.drawImage(walkImg,fr*256,0,256,256,-fh/2,-fh*.94,fh,fh)}else c.drawImage(img,-w/2,-h*.94,w,h);c.restore();
   /* name + hp */
   c.save();c.font='900 17px Huninn,"Zen Maru Gothic",sans-serif';c.textAlign='center';
@@ -1178,15 +1179,13 @@ window.addEventListener('click',e=>{
  if(step===0){e.preventDefault();e.stopPropagation();intro.classList.add('mk-gone');intro.style.setProperty('display','none','important');$('npcGuide').style.display='';
   step=1;dimExcept(['center']);focusEl($('board'));
   guide('呢個係9格排陣：前／中／後三排','前排放坦克，中後排放輸出同輔助；預設陣容已排好，唔使換位。點空白繼續');return}
- if(step===1){e.preventDefault();e.stopPropagation();step=2;document.querySelectorAll('.grandSlot').forEach(el=>el.classList.add('tutFocus'));const gi=$('grandIcon');if(gi)gi.classList.add('tutFocus');
-  guide('將軍企9格外圍四邊位：前／後／左／右','拖左邊發光嘅熾陽將軍，放入任何一個發光邊位');return}
+ if(step===1){if(e.target.closest&&e.target.closest('.icon'))return;e.preventDefault();e.stopPropagation();step=15;
+  guide('換位教學：前排坦克・中排輸出・後排治療','近戰企前排、遠戰企後排；拖拉或點選兩隻武將換位一次。雙擊icon可睇技能');return}
  if(step===2){if(e.target.closest&&(e.target.closest('.grandSlot')||e.target.closest('#grandIcon')))return;
   e.preventDefault();e.stopPropagation();
   guide('未放將軍呀','拖左邊發光嘅熾陽將軍，放入9格外圍任何一個發光邊位');return}
  if(step===3&&$('battle').style.display!=='block'){e.preventDefault();e.stopPropagation();
-  dimExcept(['leftPanel','bonds','center','bottomBar']);
-  $('formation').classList.add('rotateOut');
-  setTimeout(()=>{startBattle();setTimeout(()=>$('formation').classList.remove('rotateOut'),600)},480);return}
+  if(!(e.target.closest&&e.target.closest('#startBattleBtn'))&&Date.now()-(window.__tut43StartAt||0)>900)guide('撳右下「開戰」先入場','入場次序：ROUND 1 → 熾陽將軍出征 → 熾陽天氣');return}
  if(step===43){e.preventDefault();e.stopPropagation();startRound(3);return}
 },true);
 /* spotlight targets for new flow */
@@ -1360,11 +1359,7 @@ function beginFight(){
  CV.paused=false;CV.last=performance.now();
  guide('戰鬥開始！儲神力放將軍大技','武將技能命中加神力，儲到50撳右邊「將軍大技」');
  autoFight();
- setTimeout(()=>guide('神力儲到50啦！撳「將軍大技」','天火降臨要50神力，睇住條bar扣返50'),4200);
- setTimeout(()=>{step=4;$('divineWrap').classList.remove('spotTarget');
-  ult.classList.remove('locked');ult.classList.add('pulse');
-  $('nextBtn').textContent='放將軍大技';$('nextBtn').style.display='';hud.appendChild($('nextBtn'));
-  $('nextBtn').classList.remove('locked');$('nextBtn').classList.add('pulse')},5200);
+ setTimeout(()=>{if(step===35)guide('神力儲緊啦！夠50會定格提你撳「天火降臨」','每秒回復+命中加神力，唔使急')},4200);
 }
 startBtn.onclick=beginFight;
 function grandStep(){
@@ -1669,6 +1664,8 @@ startBattle=async function(){
 function nearestFoe(e){
  const foes=CV.ents.filter(x=>x.enemy!==e.enemy&&x.hp>0&&!x.grand);
  if(!e.enemy&&CV.focusId){const f=foes.find(x=>x.id===CV.focusId);if(f)return f}
+ if(e.enemy){const tanks=foes.filter(x=>x.pid==='cow'||x.pid==='orange');
+  if(tanks.length)return tanks.sort((a,b)=>((a.gx-e.gx)**2+(a.gy-e.gy)**2)-((b.gx-e.gx)**2+(b.gy-e.gy)**2))[0]}
  return foes.sort((a,b)=>((a.gx-e.gx)**2+(a.gy-e.gy)**2)-((b.gx-e.gx)**2+(b.gy-e.gy)**2))[0];
 }
 const prevCvUpdate=cvUpdate;
@@ -1693,8 +1690,8 @@ cvUpdate=function(dt){
    e.st+=dt;const t=e.st;
    if(t<.16){const k=t/.16,dir=e.enemy?1:-1;e.gx=e.atkFromGx-dir*.34*Math.sin(k*Math.PI/2);e.gy=e.atkFromGy} /* tut36 anticipation */
    else if(t<.26){const k=(t-.16)/.10,ease=k*k;e.gx=(e.atkFromGx-(e.enemy?.34:-.34))+(e.atkToGx-(e.atkFromGx-(e.enemy?.34:-.34)))*ease;e.gy=e.atkFromGy+(e.atkToGy-e.atkFromGy)*ease} /* dash */
-   else if(t<.58){const k=(t-.26)/.32,ease=1-Math.pow(1-k,3);e.gx=e.atkToGx+(e.atkFromGx-e.atkToGx)*ease;e.gy=e.atkToGy+(e.atkFromGy-e.atkToGy)*ease} /* return */
-   else{e.gx=e.atkFromGx;e.gy=e.atkFromGy;e.state='idle';e.st=0}
+   else if(t<.58){const k=(t-.26)/.32,ease=1-Math.pow(1-k,3),nearHome=Math.hypot(e.homeGx-e.atkToGx,e.homeGy-e.atkToGy)<7,rx=(e.range<=1&&nearHome)?e.homeGx:e.atkFromGx,ry=(e.range<=1&&nearHome)?e.homeGy:e.atkFromGy;e.gx=e.atkToGx+(rx-e.atkToGx)*ease;e.gy=e.atkToGy+(ry-e.atkToGy)*ease} /* tut43 return home */
+   else{if(e.range<=1&&Math.hypot(e.homeGx-e.atkToGx,e.homeGy-e.atkToGy)<7){e.gx=e.homeGx;e.gy=e.homeGy}else{e.gx=e.atkFromGx;e.gy=e.atkFromGy}e.state='idle';e.st=0}
    if(!e.hitDone&&t>=.26){e.hitDone=true;if(e.target&&e.target.hp>0){cvHit(e.target,e.fxType,e.crit);if(!e.enemy)setDivine(divine+4)}}
    syncXY(e);continue;
   }
@@ -1734,8 +1731,6 @@ cvDraw=function(){
  for(let j=0;j<=20;j++){const a=grid45(-.5,j-.5),b=grid45(29.5,j-.5);c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke()}
  c.strokeStyle='rgba(231,190,106,.32)';c.lineWidth=2;const c1=grid45(-.5,-.5),c2=grid45(29.5,-.5),c3=grid45(29.5,19.5),c4=grid45(-.5,19.5);
  c.beginPath();c.moveTo(c1.x,c1.y);c.lineTo(c2.x,c2.y);c.lineTo(c3.x,c3.y);c.lineTo(c4.x,c4.y);c.closePath();c.stroke();
- c.font='900 20px Huninn,sans-serif';c.fillStyle='rgba(255,246,229,.45)';c.textAlign='left';
- c.fillText('30 × 20',c1.x+12,c1.y+26);
  c.restore();
 };
 /* smaller units: patch base height by wrapping drawImage scale is complex; use CSS canvas zoom-out feel:
@@ -1747,8 +1742,6 @@ CV.unitScale=.58;
 autoFight=function(){
  CV.combatActive=true;
  setTimeout(()=>{if(step===35)guide('神力儲緊啦！夠50撳右邊「天火降臨」','將軍兩招都係手動：烈焰衝鋒睇冷卻，天火降臨要50神力')},4200);
- setTimeout(()=>{if(step===35||step===4){step=4;$('divineWrap').classList.remove('spotTarget');
-  const b=$('grandUltBtn');if(b)b.classList.add('ready')}},5200);
 };
 /* smooth weather: canvas crossfade only, no huge strip, lighter particles */
 spawnAmbient=function(w){CV.ambient=[];const n=w==='甘霖'?80:w==='月霧'?42:52;
@@ -1997,14 +1990,14 @@ function targetsFor(){
   default:return null;
  }
 }
-const FORCED={4:50,41:25,51:25,52:25,53:50};
+const FORCED={};
 const GUIDE32={
  4:['神力夠啦！撳右邊「天火降臨」','戰鬥定格中，撳發光大技掣先繼續'],
  41:['守護神大技將至！先轉月霧回復','全隊回復700血量：撳發光嘅月霧圓掣（消耗25神力），撳完先繼續戰鬥'],
  42:['回復完成！點發光嘅守護神集火','全隊優先攻擊守護神，點中佢先繼續'],
  51:['敵軍加速！先轉甘霖防守','全場攻擊-20%、護盾翻倍：撳發光嘅甘霖圓掣（消耗25神力）'],
  52:['守住啦！轉返熾陽輸出','撳發光嘅熾陽圓掣（消耗25神力），準備大技收尾'],
- 53:['神力儲滿！撳「天火降臨」收尾','戰鬥定格中，撳發光大技掣先繼續']};
+ 53:['神力夠50就撳「天火降臨」','戰鬥定格中，撳發光大技掣先繼續']};
 let lastStep=null,lastSig='';
 function sync32(){
  /* forced battle prompts: freeze combat until the required press */
@@ -2047,7 +2040,7 @@ function sync32(){
  lastSig=sig;
  const W=appR.width,H=appR.height;
  const cuts=holes.map(h=>`<rect x="${h.left}" y="${h.top}" width="${h.width}" height="${h.height}" rx="22" fill="black"/>`).join('');
- dim.innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><mask id="tut32Mask"><rect width="${W}" height="${H}" fill="white"/>${cuts}</mask></defs><rect width="${W}" height="${H}" fill="rgba(16,14,22,.74)" mask="url(#tut32Mask)"/></svg>`;
+ dim.innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><mask id="tut32Mask"><rect width="${W}" height="${H}" fill="white"/>${cuts}</mask></defs><rect width="${W}" height="${H}" fill="rgba(14,12,20,0.38)" mask="url(#tut32Mask)"/></svg>`;
  dim.style.display='block';
 }
 setInterval(sync32,110);sync32();
@@ -3234,5 +3227,1311 @@ window.__tut39={state:()=>{const g=$('grandIcon'),lp=$('leftPanel');
   grandImgIsPortrait:typeof ICONS!=='undefined'&&$('grandImg')&&$('grandImg').src===ICONS.sunActive,
   cutImgIsWeather:!!(window.__WEATHER_BIG&&$('cutImg')&&$('cutImg').src===window.__WEATHER_BIG['熾陽'])})};
 })();
+</script>
+
+<style>
+/* tut43: teaching isolation + light spotlight + detail above NPC */
+#cards{display:none!important}
+#bonds{display:none!important}
+#main{grid-template-columns:24% minmax(0,1fr)!important}
+body.free43 #cards{display:flex!important}
+body.free43 #bonds{display:block!important}
+body.free43 #main{grid-template-columns:24% 17% minmax(0,1fr)!important}
+#detail{z-index:960!important}
+.mk-sp-freeze-backdrop{background:rgba(14,12,20,0.38)!important}
+#npcGuide.tut43shrink{transform:scale(.62);transform-origin:left bottom;opacity:.92}
+body:not(.free43) #rosterWrap,body:not(.free43) #leftPanel .filters,body:not(.free43) #leftPanel h3:nth-of-type(2){display:none!important}
+</style>
+<script>
+/* tut43 coordinator: startBattle re-entry guard + NPC shrink while detail open */
+(function(){
+ const prevStart43=startBattle;let starting43=false;
+ startBattle=async function(){if(starting43)return;starting43=true;window.__tut43StartAt=Date.now();
+  guide('ROUND 1 入場中','熾陽將軍出征 → 熾陽天氣，睇晒先開打');
+  try{return await prevStart43()}finally{setTimeout(()=>{starting43=false},4000)}};
+ document.addEventListener('pointerdown',function(e){if(e.target.closest&&e.target.closest('#startBattleBtn'))window.__tut43StartAt=Date.now()},true);
+ setInterval(function(){const d=document.getElementById('detail'),n=document.getElementById('npcGuide');
+  if(n)n.classList.toggle('tut43shrink',!!(d&&d.style.display==='flex'));
+  const br=document.getElementById('bsRound');if(br&&typeof CV!=='undefined'&&CV.round)br.textContent='ROUND '+CV.round},200);
+ window.__tut43guard={state:()=>({starting:starting43})};
+})();
+</script>
+<script>
+/* ===== tut43 FX fragment (Gemini A-E) ===== */
+/* ===== tut43 fx/position fragment (append after tut42; coordinator wraps in <script>) =====
+   A ground aura / B shield dome / C heal pillar / D fire ring+trail / E ash+victory+burst
+   F separation+home pull+labels / G ranged projectiles / H ?shot=tut43* / I window.__fx43
+   Globals used directly (let/const top-level bindings): CV, cvUpdate, cvDraw, cvHit,
+   setWeather, grid45, drawGroundAura, step, weather. startBattle/placeGrand/spawnEnemies
+   only for shot hooks, typeof-guarded. No setInterval; all timing rides cvUpdate/dt. */
+(function(){
+'use strict';
+if(window.__fx43)return;
+
+/* ---------- small helpers ---------- */
+const clamp43=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp43=(a,b,k)=>a+(b-a)*k;
+const easeOutCubic43=k=>1-Math.pow(1-clamp43(k,0,1),3);
+const easeOutQuad43=k=>1-Math.pow(1-clamp43(k,0,1),2);
+const easeOutBack43=k=>{k=clamp43(k,0,1);const s=1.70158;return 1+(s+1)*Math.pow(k-1,3)+s*Math.pow(k-1,2)};
+function hexA43(hex,a){
+  const n=parseInt(hex.slice(1),16);
+  return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')';
+}
+function sync43(e){const p=grid45(e.gx,e.gy);e.x=p.x;e.y=p.y;e.homeY=p.y}
+function alive43(){return (CV.ents||[]).filter(e=>e.hp>0)}
+function allies43(){return alive43().filter(e=>!e.enemy)}
+function foes43(){return alive43().filter(e=>e.enemy)}
+function centroid43(list,fx,fy){
+  if(!list.length)return{x:fx,y:fy};
+  let x=0,y=0;for(const e of list){x+=e.x;y+=(e.y||e.homeY||fy)}
+  return{x:x/list.length,y:y/list.length};
+}
+function battleOn43(){
+  const b=document.getElementById('battle');
+  return !!(b&&b.style.display==='block'&&allies43().length);
+}
+
+/* ---------- CV.fx43 unified fx list: {type,t,dur,...} ---------- */
+CV.fx43=Array.isArray(CV.fx43)?CV.fx43:[];
+const FX_CAP43=48,PART_CAP43=280;
+let fxFreeze43=false; /* shot hooks only: pin fx at peak frame for headless capture */
+function partCount43(f){
+  return (f.drops?f.drops.length:0)+(f.stars?f.stars.length:0)+
+         (f.sparks?f.sparks.length:0)+(f.trail?f.trail.length:0);
+}
+function pushFx43(f){
+  let total=0;for(const x of CV.fx43)total+=partCount43(x);
+  while(CV.fx43.length>=FX_CAP43||total+partCount43(f)>PART_CAP43){
+    const idx=CV.fx43.findIndex(x=>x.type!=='shield'&&x.type!=='heal');
+    if(idx<0)break;
+    total-=partCount43(CV.fx43[idx]);CV.fx43.splice(idx,1);
+  }
+  CV.fx43.push(f);return f;
+}
+
+/* ---------- A. ground aura: prebaked base + rotating rune layer per colour ---------- */
+const AURA43={
+  sun:  {col:'#ff7a1a',light:'#ffd9a0',spin: .10},
+  rain: {col:'#39b8ff',light:'#d6f2ff',spin: .09},
+  moon: {col:'#c49bff',light:'#efe4ff',spin:-.12},
+  enemy:{col:'#ff5a3c',light:'#ffd2c2',spin:-.08}
+};
+const AURA_PID43={cow:'sun',grand:'sun',tiger:'sun',orange:'rain',
+                  ragdoll:'moon',calico:'moon',white:'moon'}; /* black: no affinity -> weather */
+function auraKey43(e){
+  if(e.enemy)return 'enemy';
+  if(AURA_PID43[e.pid])return AURA_PID43[e.pid];
+  return weather==='甘霖'?'rain':weather==='月霧'?'moon':'sun'; /* black follows current weather */
+}
+function bakeAura43(key){
+  const def=AURA43[key],S=192,C=S/2,R=76;
+  const base=document.createElement('canvas');base.width=base.height=S;
+  const b=base.getContext('2d');
+  const g=b.createRadialGradient(C,C,4,C,C,R);
+  g.addColorStop(0,hexA43(def.col,.34));
+  g.addColorStop(.55,hexA43(def.col,.18));
+  g.addColorStop(.86,hexA43(def.col,.30));
+  g.addColorStop(1,hexA43(def.col,0));
+  b.fillStyle=g;b.beginPath();b.arc(C,C,R,0,Math.PI*2);b.fill();
+  b.strokeStyle=hexA43(def.col,.95);b.lineWidth=5;
+  b.beginPath();b.arc(C,C,R-3,0,Math.PI*2);b.stroke();
+  b.strokeStyle=hexA43(def.light,.85);b.lineWidth=2;
+  b.beginPath();b.arc(C,C,R-10,0,Math.PI*2);b.stroke();
+  b.strokeStyle=hexA43(def.col,.55);b.lineWidth=2.5;
+  b.beginPath();b.arc(C,C,R*.62,0,Math.PI*2);b.stroke();
+
+  const rune=document.createElement('canvas');rune.width=rune.height=S;
+  const r=rune.getContext('2d');
+  r.strokeStyle=hexA43(def.light,.9);r.fillStyle=hexA43(def.light,.95);
+  r.lineWidth=2.4;r.setLineDash([7,9]);
+  r.beginPath();r.arc(C,C,R*.78,0,Math.PI*2);r.stroke();r.setLineDash([]);
+  for(let i=0;i<12;i++){ /* rune ticks */
+    const a=i*Math.PI/6,c=Math.cos(a),s=Math.sin(a);
+    r.beginPath();r.moveTo(C+c*R*.84,C+s*R*.84);r.lineTo(C+c*R*.95,C+s*R*.95);r.stroke();
+  }
+  for(let i=0;i<6;i++){ /* diamonds on inner ring */
+    const a=i*Math.PI/3+.26,x=C+Math.cos(a)*R*.62,y=C+Math.sin(a)*R*.62;
+    r.save();r.translate(x,y);r.rotate(a);
+    r.beginPath();r.moveTo(6,0);r.lineTo(0,4);r.lineTo(-6,0);r.lineTo(0,-4);r.closePath();r.fill();
+    r.restore();
+  }
+  for(let i=0;i<4;i++){ /* affinity motif at cardinal points */
+    const a=i*Math.PI/2,x=C+Math.cos(a)*R*.40,y=C+Math.sin(a)*R*.40;
+    r.save();r.translate(x,y);r.rotate(a+Math.PI/2);
+    r.strokeStyle=hexA43(def.col,.95);r.fillStyle=hexA43(def.col,.9);r.lineWidth=2.6;
+    if(key==='sun'){ /* flame teardrop */
+      r.beginPath();r.moveTo(0,-11);r.quadraticCurveTo(7,-1,4,7);
+      r.quadraticCurveTo(0,11,-4,7);r.quadraticCurveTo(-7,-1,0,-11);r.fill();
+    }else if(key==='rain'){ /* wave arcs */
+      for(let wI=-1;wI<=1;wI++){r.beginPath();r.arc(0,wI*6,8,Math.PI*.15,Math.PI*.85);r.stroke()}
+    }else if(key==='moon'){ /* crescent */
+      r.beginPath();r.arc(0,0,9,0,Math.PI*2);r.arc(4.5,-2,7.5,0,Math.PI*2,true);
+      r.fill('evenodd');
+    }else{ /* enemy claw slashes */
+      for(let wI=-1;wI<=1;wI++){r.beginPath();r.moveTo(wI*6-3,-10);r.lineTo(wI*6+3,10);r.stroke()}
+    }
+    r.restore();
+  }
+  return{base,rune,def,R};
+}
+const AURA_SPR43={};
+for(const k in AURA43)AURA_SPR43[k]=bakeAura43(k);
+
+drawGroundAura=function(c,e){
+  if(!e||e.hp<=0)return;
+  const key=auraKey43(e),spr=AURA_SPR43[key],def=spr.def;
+  if(e._aura43T===undefined)e._aura43T=CV.t;
+  const enter=easeOutCubic43((CV.t-e._aura43T)/.30); /* 0-300ms entry */
+  if(enter<=0)return;
+  const R=(e.grand?60:e.back?52:57)*enter*(1+.02*Math.sin(CV.t*3.2+(e.phase||0)));
+  const x=e.x,y=(e.y||e.homeY||0)+8;
+  /* soft ground shadow, alpha .40 */
+  c.save();c.globalAlpha=.40*enter;c.fillStyle='#1c1024';
+  c.beginPath();c.ellipse(x,y+3,R*.94,R*.94*.42,0,0,Math.PI*2);c.fill();c.restore();
+  const size=2*R*(96/spr.R); /* sprite outer ring lands exactly on R */
+  c.save();c.translate(x,y);c.scale(1,.42);c.globalAlpha=enter;
+  c.drawImage(spr.base,-size/2,-size/2,size,size);
+  c.rotate(CV.t*def.spin+(e.phase||0)); /* rune layer 0.08-0.12 rad/s */
+  c.drawImage(spr.rune,-size/2,-size/2,size,size);
+  c.restore();
+};
+
+/* ---------- prebaked shield dome + heal pillar sprites ---------- */
+const shieldSpr43=(()=>{ 
+  const S=760,C=S/2,can=document.createElement('canvas');can.width=can.height=S;
+  const c=can.getContext('2d');
+  const g=c.createRadialGradient(C,C,S*.08,C,C,C);
+  g.addColorStop(0,'rgba(90,210,255,.05)');
+  g.addColorStop(.62,'rgba(90,210,255,.13)');
+  g.addColorStop(.88,'rgba(90,210,255,.22)');
+  g.addColorStop(.97,'rgba(160,235,255,.55)');
+  g.addColorStop(1,'rgba(160,235,255,0)');
+  c.fillStyle=g;c.beginPath();c.arc(C,C,C,0,Math.PI*2);c.fill();
+  c.strokeStyle='rgba(210,248,255,.75)';c.lineWidth=5;
+  c.beginPath();c.arc(C,C,C*.965,Math.PI*1.08,Math.PI*1.62);c.stroke(); /* rim highlight */
+  c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=10;c.lineCap='round';
+  c.beginPath();c.arc(C,C,C*.80,Math.PI*1.18,Math.PI*1.42);c.stroke(); /* sheen */
+  return can;
+})();
+const healSpr43=(()=>{
+  const W=256,H=560,can=document.createElement('canvas');can.width=W;can.height=H;
+  const c=can.getContext('2d');
+  const v=c.createLinearGradient(0,H,0,0);
+  v.addColorStop(0,'rgba(255,235,160,.45)');
+  v.addColorStop(.55,'rgba(255,235,160,.28)');
+  v.addColorStop(1,'rgba(255,235,160,0)');
+  c.fillStyle=v;c.fillRect(0,0,W,H);
+  c.globalCompositeOperation='destination-in';
+  const h=c.createLinearGradient(0,0,W,0);
+  h.addColorStop(0,'rgba(0,0,0,0)');h.addColorStop(.28,'rgba(0,0,0,1)');
+  h.addColorStop(.72,'rgba(0,0,0,1)');h.addColorStop(1,'rgba(0,0,0,0)');
+  c.fillStyle=h;c.fillRect(0,0,W,H);
+  return can;
+})();
+
+/* ---------- B. shield dome ---------- */
+function spawnShield(opts){
+  opts=opts||{};
+  const team=allies43(),cen=centroid43(team,1420,560);
+  let spread=0;
+  for(const e of team)spread=Math.max(spread,Math.hypot(e.x-cen.x,((e.y||cen.y)-cen.y)*1.25));
+  const drops=[];
+  for(let i=0;i<18;i++){
+    const a=Math.random()*Math.PI*2,rr=.35+Math.random()*.6;
+    drops.push({a,rr,r:3+Math.random()*5,ph:Math.random()*6.28,sp:.25+Math.random()*.5});
+  }
+  return pushFx43({type:'shield',t:0,dur:1.30,
+    x:opts.x!==undefined?opts.x:cen.x,
+    y:opts.y!==undefined?opts.y:cen.y-64,
+    R:clamp43(opts.R||spread+96,260,340),drops});
+}
+
+/* ---------- C. heal pillar ---------- */
+function spawnHeal(opts){
+  opts=opts||{};
+  const rag=allies43().find(e=>e.pid==='ragdoll');
+  const cen=centroid43(allies43(),1420,560);
+  const cx=opts.x!==undefined?opts.x:(rag?rag.x:cen.x);
+  const cy=opts.y!==undefined?opts.y:(rag?(rag.y||cen.y):cen.y);
+  const stars=[];
+  for(let i=0;i<35;i++){
+    stars.push({x:cx+(Math.random()-.5)*150,y:cy+10-Math.random()*330,
+      vy:-(60+Math.random()*50),r:2+Math.random()*3.4,ph:Math.random()*6.28});
+  }
+  return pushFx43({type:'heal',t:0,dur:1.50,x:cx,y:cy,
+    w:clamp43(opts.w||190,140,220),h:430,stars});
+}
+
+/* ---------- D. fire ring / E. ash / burst / G. projectile spawns ---------- */
+function spawnFireRing(x,y,opts){
+  opts=opts||{};
+  const sparks=[];
+  const n=Math.min(40,opts.sparks||30);
+  for(let i=0;i<n;i++){
+    const a=Math.random()*Math.PI*2,sp=130+Math.random()*260;
+    sparks.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.72-40,
+      r:2+Math.random()*3.6,life:.30+Math.random()*.32});
+  }
+  return pushFx43({type:'fire',t:0,dur:.62,x,y,R:opts.R||96,sparks});
+}
+function spawnAsh43(e){
+  if(!e||e._ash43)return;e._ash43=true;
+  const sparks=[];
+  for(let i=0;i<24;i++){
+    sparks.push({x:e.x+(Math.random()-.5)*74,
+      y:(e.y||e.homeY||500)-Math.random()*104,
+      vx:(Math.random()-.5)*36,vy:-35-(Math.random()*46),
+      r:2+Math.random()*4.2,life:.55+Math.random()*.45});
+  }
+  pushFx43({type:'ash',t:0,dur:1.0,x:e.x,y:e.y||e.homeY||500,sparks});
+}
+function burst(x,y){
+  const g=foes43().find(e=>e.id==='e0')||foes43()[0];
+  const cx=x!==undefined?x:(g?g.x:680),cy=y!==undefined?y:(g?(g.y||500)-70:500);
+  const sparks=[];
+  for(let i=0;i<24;i++){
+    const a=i/24*Math.PI*2,sp=300+Math.random()*220;
+    sparks.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.7,
+      r:2.6+Math.random()*3.4,life:.4+Math.random()*.3});
+  }
+  CV.shake=Math.max(CV.shake||0,.65);
+  return pushFx43({type:'burst',t:0,dur:.75,x:cx,y:cy,R:360,sparks});
+}
+const PROJ_COL43={calico:'#4fe38a',white:'#c49bff'};
+function spawnProj43(e){
+  if(!e.target)return;
+  const col=e.enemy?'#ff5a3c':(PROJ_COL43[e.pid]||'#ffd34d');
+  pushFx43({type:'proj',t:0,dur:.26,col,
+    sx:e.x,sy:(e.y||e.homeY)-72,
+    tx:e.target.x,ty:(e.target.y||e.target.homeY)-64,trail:[]});
+}
+
+/* ---------- E. victory ---------- */
+function victory(){
+  CV.combatActive=false;
+  const team=allies43();
+  for(const e of foes43())spawnAsh43(e);
+  CV.ents=(CV.ents||[]).filter(e=>!e.enemy);
+  if(CV.focusId)CV.focusId=null;
+  const moves=team.map(e=>({e,gx0:e.gx,gy0:e.gy}));
+  for(const e of team){e.state='idle';e.st=0;e.victoryT=1.7}
+  return pushFx43({type:'victory',t:0,dur:.45,moves});
+}
+
+/* ---------- fx update (rides cvUpdate, no interval) ---------- */
+function updateFx43(dt){
+  if(fxFreeze43)return;
+  for(const e of CV.ents||[])if(e.victoryT>0)e.victoryT=Math.max(0,e.victoryT-dt);
+  CV.fx43=CV.fx43.filter(f=>{
+    f.t+=dt;
+    if(f.type==='victory'){
+      const k=easeOutCubic43(f.t/.45);
+      for(const m of f.moves){
+        if(m.e.hp<=0)continue;
+        m.e.gx=lerp43(m.gx0,m.e.homeGx,k);
+        m.e.gy=lerp43(m.gy0,m.e.homeGy,k);
+        m.e.state='idle';sync43(m.e);
+      }
+    }
+    const parts=f.sparks||f.stars;
+    if(parts)for(const p of parts){
+      p.x+=p.vx!==undefined?p.vx*dt:0;
+      p.y+=p.vy*dt;
+      if(f.type==='fire'||f.type==='burst'){p.vx*=(1-2.6*dt);p.vy+=300*dt}
+      if(f.type==='ash')p.vx*=(1-1.4*dt);
+      if(p.life!==undefined)p.life-=dt;
+    }
+    if(f.type==='proj'){
+      const k=clamp43(f.t/f.dur,0,1);
+      f.x=lerp43(f.sx,f.tx,k);
+      f.y=lerp43(f.sy,f.ty,k)-Math.sin(k*Math.PI)*64;
+      f.trail.push({x:f.x,y:f.y});
+      if(f.trail.length>9)f.trail.shift();
+    }
+    return f.t<f.dur;
+  });
+}
+
+/* ---------- fx draw (wrap cvDraw, after prev = front layer) ---------- */
+function star43(c,x,y,r,rot){
+  c.beginPath();
+  for(let i=0;i<10;i++){
+    const a=rot+i*Math.PI/5,rr=i%2?r*.45:r;
+    const px=x+Math.cos(a)*rr,py=y+Math.sin(a)*rr;
+    if(i===0)c.moveTo(px,py);else c.lineTo(px,py);
+  }
+  c.closePath();c.fill();
+}
+function drawFx43(c){
+  /* D trail: flame blobs behind dashing fire units (ally faces left, trail to +x) */
+  c.save();c.globalCompositeOperation='lighter';
+  for(const e of alive43()){
+    if(e.state!=='attack'||!(e.pid==='cow'||e.pid==='grand'||e.pid==='tiger'))continue;
+    if(e.st<.13||e.st>.42)continue;
+    const dir=e.enemy?-1:1;
+    for(let i=0;i<6;i++){
+      const back=26+i*22,flick=1+.22*Math.sin(CV.t*34+i*1.7+(e.phase||0));
+      const r=(30-i*3.6)*flick;
+      c.globalAlpha=.34-i*.045;
+      c.fillStyle=i<2?'#fff7d6':i<4?'#ff7b1c':'#ff3d1e';
+      c.beginPath();
+      c.ellipse(e.x+dir*back,(e.y||e.homeY)-56+Math.sin(CV.t*26+i)*5,r*1.35,r*.72,0,0,Math.PI*2);
+      c.fill();
+    }
+  }
+  c.restore();
+
+  for(const f of CV.fx43){
+    const k=clamp43(f.t/f.dur,0,1);
+    if(f.type==='shield'){
+      let sc,alpha=1;
+      if(f.t<.18)sc=easeOutBack43(f.t/.18);                       /* 0-180ms expand */
+      else if(f.t<.90)sc=1+.04*Math.sin((f.t-.18)/.72*Math.PI*2); /* 180-900ms breathe ±4% */
+      else{const q=(f.t-.90)/.40;sc=1-.16*easeOutQuad43(q);alpha=1-q} /* 900-1300ms dissipate */
+      const R=f.R*Math.max(.01,sc);
+      c.save();c.globalAlpha=alpha;
+      c.drawImage(shieldSpr43,f.x-R,f.y-R*.80,R*2,R*1.60);
+      c.fillStyle='rgba(205,246,255,.9)';
+      for(const d of f.drops){
+        const a=d.a+CV.t*d.sp*.35;
+        const dx=f.x+Math.cos(a)*R*d.rr,dy=f.y+Math.sin(a)*R*.80*d.rr+Math.sin(CV.t*3+d.ph)*5;
+        c.globalAlpha=alpha*(.45+.4*Math.sin(CV.t*4+d.ph));
+        c.beginPath();c.arc(dx,dy,d.r,0,Math.PI*2);c.fill();
+      }
+      c.restore();
+    }else if(f.type==='heal'){
+      let hK,alpha=1;
+      if(f.t<.25)hK=easeOutCubic43(f.t/.25);                      /* 0-250ms rise */
+      else if(f.t<1.10)hK=1;                                      /* 250-1100ms flicker */
+      else{hK=1;alpha=1-(f.t-1.10)/.40}                           /* 1100-1500ms fade */
+      const flick=.88+.12*Math.sin(CV.t*17);
+      const H=f.h*Math.max(.02,hK),top=f.y+16-H;
+      c.save();c.globalCompositeOperation='lighter';c.globalAlpha=alpha*flick;
+      c.drawImage(healSpr43,f.x-f.w/2,top,f.w,H);
+      /* crescent emblem */
+      c.fillStyle='rgba(255,244,190,.96)';
+      const cy=top+54;
+      c.beginPath();c.arc(f.x,cy,30,0,Math.PI*2);c.arc(f.x+13,cy-7,25,0,Math.PI*2,true);
+      c.fill('evenodd');
+      c.fillStyle='rgba(255,248,210,.95)';
+      for(const s of f.stars){
+        c.globalAlpha=alpha*(.45+.5*Math.abs(Math.sin(CV.t*5+s.ph)));
+        star43(c,s.x,s.y,s.r*2.1,CV.t*2+s.ph);
+      }
+      /* ground glow ellipse */
+      c.globalAlpha=alpha*.5;c.fillStyle='rgba(255,235,160,.55)';
+      c.beginPath();c.ellipse(f.x,f.y+12,f.w*.58,f.w*.58*.42,0,0,Math.PI*2);c.fill();
+      c.restore();
+    }else if(f.type==='fire'||f.type==='burst'){
+      const isBurst=f.type==='burst';
+      const R=f.R*(isBurst?easeOutCubic43(k):easeOutCubic43(clamp43(f.t/.42,0,1)));
+      const alpha=isBurst?1-k:(f.t<.34?1:1-(f.t-.34)/.28);
+      c.save();c.globalCompositeOperation='lighter';c.globalAlpha=clamp43(alpha,0,1);
+      const layers=isBurst
+        ?[['rgba(255,240,220,.95)',7,.62],['rgba(255,90,60,.9)',16,.85],['rgba(190,30,20,.45)',30,1]]
+        :[['#fff7d6',8,.58],['#ff7b1c',17,.84],['rgba(255,45,20,.42)',30,1]];
+      for(const[col,lw,rr]of layers){
+        c.strokeStyle=col;c.lineWidth=lw*(1-k*.55);
+        c.beginPath();c.ellipse(f.x,f.y,Math.max(2,R*rr),Math.max(2,R*rr*.86),0,0,Math.PI*2);c.stroke();
+      }
+      for(const p of f.sparks){
+        if(p.life<=0)continue;
+        c.globalAlpha=clamp43(alpha,0,1)*clamp43(p.life*2.4,0,1);
+        c.fillStyle=isBurst?'#ffb59f':'#ffc46b';
+        c.beginPath();c.arc(p.x,p.y,p.r,0,Math.PI*2);c.fill();
+      }
+      c.restore();
+    }else if(f.type==='ash'){
+      c.save();
+      for(const p of f.sparks){
+        if(p.life<=0)continue;
+        c.globalAlpha=.78*clamp43(p.life,0,1); /* alpha decay, vy=-35 base */
+        c.fillStyle='#5b4a52';
+        c.beginPath();c.arc(p.x,p.y,p.r,0,Math.PI*2);c.fill();
+        c.globalAlpha*=.6;c.fillStyle='#ff8a5c';
+        c.beginPath();c.arc(p.x,p.y,p.r*.42,0,Math.PI*2);c.fill();
+      }
+      c.restore();
+    }else if(f.type==='proj'){
+      c.save();c.globalCompositeOperation='lighter';c.lineCap='round';
+      for(let i=1;i<f.trail.length;i++){
+        c.globalAlpha=i/f.trail.length*.6;
+        c.strokeStyle=f.col;c.lineWidth=3+i*.8;
+        c.beginPath();c.moveTo(f.trail[i-1].x,f.trail[i-1].y);
+        c.lineTo(f.trail[i].x,f.trail[i].y);c.stroke();
+      }
+      c.globalAlpha=1;c.fillStyle=f.col;
+      c.beginPath();c.arc(f.x||f.sx,f.y||f.sy,11,0,Math.PI*2);c.fill();
+      c.fillStyle='#fff8e2';
+      c.beginPath();c.arc(f.x||f.sx,f.y||f.sy,5,0,Math.PI*2);c.fill();
+      c.restore();
+    }
+  }
+
+  /* E victory markers: bouncing star above head (original bob formula untouched) */
+  c.save();c.globalCompositeOperation='lighter';
+  for(const e of allies43()){
+    if(!(e.victoryT>0))continue;
+    const baseH=e.grand?132:e.back?96:108;
+    const bounce=Math.abs(Math.sin(CV.t*7+(e.phase||0)))*16;
+    const x=e.x,y=(e.y||e.homeY)-baseH-34-bounce;
+    c.globalAlpha=clamp43(e.victoryT,0,1);
+    c.fillStyle='#ffd94d';star43(c,x,y,17,CV.t*2.4);
+    c.fillStyle='#fff3b0';star43(c,x,y,9,-CV.t*3.1);
+    for(let i=0;i<4;i++){
+      const a=CV.t*3+i*Math.PI/2;
+      c.globalAlpha=clamp43(e.victoryT,0,1)*.8;
+      c.fillStyle='#ffe98a';
+      star43(c,x+Math.cos(a)*34,y+Math.sin(a)*15,6,a);
+    }
+  }
+  c.restore();
+}
+
+/* ---------- F. separation / home pull / labels ---------- */
+function isMelee43(e){return !!e.grand||e.range<=2}
+function isRanged43(e){return !e.grand&&e.range>2}
+function separate43(){
+  const ents=alive43();
+  /* home pull: melee + idle only. Judgement: pull only when NO foe is inside
+     range+0.35 (incl. no foe at all) — if a foe is in range the unit is either
+     cooling down or about to attack, pulling would fight the chase/attack logic;
+     if the foe is far the AI state is 'walk' anyway, so this only catches the
+     post-attack idle frame / combat-off reset, never the chase itself. */
+  for(const e of ents){
+    if(e.state!=='idle'||!isMelee43(e))continue;
+    let nearest=Infinity;
+    for(const o of ents){
+      if(o.enemy===e.enemy||o.grand)continue;
+      nearest=Math.min(nearest,Math.hypot(o.gx-e.gx,o.gy-e.gy));
+    }
+    if(nearest>e.range+.35){
+      e.gx+=(e.homeGx-e.gx)*.025;
+      e.gy+=(e.homeGy-e.gy)*.025;
+    }
+  }
+  for(let iter=0;iter<3;iter++){
+    for(let i=0;i<ents.length;i++)for(let j=i+1;j<ents.length;j++){
+      const a=ents[i],b=ents[j];
+      const dashing=e=>e.state==='attack'&&e.st>=.14&&e.st<=.28;
+      if(dashing(a)||dashing(b))continue; /* dash segment exempt */
+      let dx=b.gx-a.gx,dy=(b.gy-a.gy)*1.35;
+      let d=Math.hypot(dx,dy);
+      if(d>=2.1)continue;
+      if(d<.001){dx=(i%2?1:-1)*.05;dy=.05;d=Math.hypot(dx,dy)}
+      const push=(2.1-d)/2,ux=dx/d,uy=dy/d;
+      a.gx-=ux*push;a.gy-=uy*push/1.35;
+      b.gx+=ux*push;b.gy+=uy*push/1.35;
+    }
+    for(const e of ents){
+      e.gx=clamp43(e.gx,.4,28.6);e.gy=clamp43(e.gy,.4,18.6);
+      if(isRanged43(e))e.gx=e.enemy?Math.min(e.gx,13.5):Math.max(e.gx,16.5);
+    }
+  }
+  for(const e of ents)sync43(e);
+  /* nameplate tiers recomputed every frame: x<125 & y<50 -> one tier up (-40), max 3 tiers */
+  const byX=[...ents].sort((p,q)=>p.x-q.x);
+  for(const e of byX)e.labelDy=0;
+  for(let i=0;i<byX.length;i++)for(let j=i+1;j<byX.length;j++){
+    const a=byX[i],b=byX[j];
+    if(Math.abs(a.x-b.x)<125&&Math.abs((a.y+a.labelDy)-(b.y+b.labelDy))<50)
+      b.labelDy=Math.max(-120,Math.min(b.labelDy,a.labelDy-40));
+  }
+}
+function minPairDist43(){
+  const ents=alive43();let m=Infinity;
+  for(let i=0;i<ents.length;i++)for(let j=i+1;j<ents.length;j++){
+    const dx=ents[j].gx-ents[i].gx,dy=(ents[j].gy-ents[i].gy)*1.35;
+    m=Math.min(m,Math.hypot(dx,dy));
+  }
+  return m===Infinity?null:+m.toFixed(3);
+}
+
+/* ---------- triggers: weather / attack starts / moon periodic ---------- */
+let lastShieldAuto43=-Infinity,lastHealAuto43=-Infinity;
+function autoShield43(){
+  const now=performance.now();
+  if(now-lastShieldAuto43<8000||!battleOn43())return;
+  lastShieldAuto43=now;spawnShield();
+}
+function autoHeal43(){
+  const now=performance.now();
+  if(now-lastHealAuto43<8000||!battleOn43())return;
+  lastHealAuto43=now;spawnHeal();
+}
+const prevSetWeather43=setWeather;
+setWeather=function(w){
+  const r=prevSetWeather43(w);
+  /* transition settles at pr>=.5 of .85s ~= 450ms: sync fx to settlement */
+  if(w==='甘霖')setTimeout(autoShield43,450);
+  else if(w==='月霧'){
+    /* moonHealT reset jump will also fire in cvUpdate; claim the slot now so
+       the periodic detector dedupes instead of double-spawning. */
+    lastHealAuto43=performance.now();
+    setTimeout(()=>{if(battleOn43())spawnHeal()},450);
+  }
+  return r;
+};
+
+const prevCvUpdate43=cvUpdate;
+cvUpdate=function(dt){
+  const prevState=new Map();
+  for(const e of CV.ents||[])prevState.set(e,e.state);
+  const moonBefore=CV.moonHealT;
+  const r=prevCvUpdate43(dt);
+  /* attack-start edges (orange shield / ragdoll heal / G projectiles) */
+  for(const e of CV.ents||[]){
+    if(e.hp<=0||e.state!=='attack'||prevState.get(e)==='attack')continue;
+    if(e.pid==='orange')autoShield43();
+    else if(e.pid==='ragdoll')autoHeal43();
+    if(e.pid==='calico'||e.pid==='white'||(e.enemy&&isRanged43(e)))spawnProj43(e);
+    /* black already has yarn: no duplicate projectile */
+  }
+  /* moon periodic heal: moonHealT jumps back up by ~5 when it fires */
+  if(CV.auraWeather==='月霧'&&typeof CV.moonHealT==='number'&&
+     typeof moonBefore==='number'&&CV.moonHealT>moonBefore+1)autoHeal43();
+  updateFx43(dt);
+  separate43();
+  return r;
+};
+
+const prevCvDraw43=cvDraw;
+cvDraw=function(){
+  const r=prevCvDraw43();
+  const c=CV.ctx;if(c)drawFx43(c);
+  return r;
+};
+
+/* ---------- D/E. cvHit wrap: fire ring + knockback + ash on death ---------- */
+const FIRE_PID43={cow:1,grand:1,tiger:1};
+const prevCvHit43=cvHit;
+cvHit=function(target,type,crit,attacker){
+  const atk=attacker||CV.lastAttacker||null;
+  const wasAlive=!!target&&target.hp>0;
+  const r=prevCvHit43(target,type,crit,attacker); /* keep all 4 params */
+  if(wasAlive&&target.enemy){
+    const dead=target.hp<=0||!(CV.ents||[]).includes(target);
+    if(type==='burn'||(atk&&FIRE_PID43[atk.pid])){
+      spawnFireRing(target.x,(target.y||target.homeY||500)-58);
+      if(!dead){ /* knockback: enemy pushed left, clamped; hitstop already exists */
+        target.gx=clamp43(target.gx-.35,.4,28.6);sync43(target);
+      }
+    }
+    if(dead)spawnAsh43(target);
+  }
+  return r;
+};
+
+/* ---------- H. ?shot=tut43* hooks (tut36 pattern: battle, idle at home, combat off) ---------- */
+const shot43=new URLSearchParams(location.search).get('shot');
+if(shot43&&shot43.indexOf('tut43')===0&&typeof startBattle==='function'){
+  const intro=document.getElementById('introOverlay');
+  if(intro)intro.style.display='none';
+  step=3;
+  try{placeGrand('sun',document.querySelector('.grandSlot[data-grand="top"]'))}catch(_){}
+  step=3;
+  startBattle().then(()=>{
+    setTimeout(()=>{
+      const ct=document.getElementById('cutin');if(ct)ct.style.display='none';
+      const gs=document.getElementById('grandSlide');if(gs)gs.style.display='none';
+      const npc=document.getElementById('npcGuide');if(npc)npc.style.display='none';
+      const hud=document.getElementById('hud');if(hud)hud.style.display='grid';
+      const bs=document.getElementById('battleStatus');if(bs)bs.style.display='flex';
+      if(window.BattleIntroFlow){BattleIntroFlow.isIntroFreeze=false;BattleIntroFlow.started=true}
+      document.body.classList.add('tut37live'); /* keep dim overlay off for capture */
+      CV.paused=false;CV.combatActive=false;step=42; /* step42: tut32 keeps combat frozen */
+      if(shot43==='tut43dense'&&typeof spawnEnemies==='function'){CV.round=3;spawnEnemies(3)}
+      for(const e of CV.ents){
+        e.state='idle';e.st=0;e.hp=100;e.gx=e.homeGx;e.gy=e.homeGy;
+        e._aura43T=CV.t-1;sync43(e); /* aura entry already complete in shot */
+      }
+      if(shot43==='tut43shield'){CV.auraWeather='甘霖';spawnShield();updateFx43(.55)}
+      else if(shot43==='tut43heal'){CV.auraWeather='月霧';spawnHeal();updateFx43(.65)}
+      else if(shot43==='tut43fire'){
+        CV.auraWeather='熾陽';
+        const foe=foes43()[0],cow=allies43().find(e=>e.pid==='cow');
+        if(cow&&foe){cow.state='attack';cow.st=.22;cow.target=foe;
+          cow.gx=cow.homeGx-1.6;sync43(cow)}
+        if(foe)spawnFireRing(foe.x,(foe.y||foe.homeY)-58);
+        updateFx43(.30);
+      }
+      else if(shot43==='tut43victory'){victory();updateFx43(.22)}
+      else if(shot43==='tut43dense'){
+        /* squeeze both sides toward centre lanes, then let separator settle */
+        for(const e of CV.ents){
+          e.gx+=e.enemy?1.3:-1.3;
+          e.gy+=(9.5-e.gy)*.45;sync43(e);
+        }
+        for(let i=0;i<8;i++)separate43();
+      }
+      if(shot43!=='tut43dense')fxFreeze43=true; /* pin fx at peak for headless shot */
+      separate43();
+      if(typeof cvDraw==='function')cvDraw();
+    },900);
+  });
+}
+
+/* ---------- I. public API ---------- */
+window.__fx43={
+  spawnShield,spawnHeal,spawnFireRing,victory,burst,
+  state:()=>({
+    fx:CV.fx43.length,
+    fxTypes:CV.fx43.map(f=>f.type),
+    minPairDist:minPairDist43(),
+    ents:(CV.ents||[]).map(e=>({id:e.id,pid:e.pid,enemy:!!e.enemy,
+      gx:+e.gx.toFixed(2),gy:+e.gy.toFixed(2),
+      x:Math.round(e.x),y:Math.round(e.y||e.homeY||0),
+      hp:e.hp,state:e.state,labelDy:e.labelDy||0,
+      victoryT:+(e.victoryT||0).toFixed(2)}))
+  })
+};
+})();
+
+</script>
+<script>
+/* ===== tut43 flow fragment (Excel state machine) ===== */
+/* ===== tut43 flow/state-machine fragment (append after tut42, bare JS no script tag) =====
+   COORDINATOR IN-PLACE REP REQUIRED (換位教學二揀一：揀 in-place，唔用 capture 截 step1，
+   因為 window-capture 舊 handler 排喺 document-capture 之前，append 截唔切淨):
+   Exact old string (tut19 window click, 兩行連埋):
+     " if(step===1){e.preventDefault();e.stopPropagation();step=2;document.querySelectorAll('.grandSlot').forEach(el=>el.classList.add('tutFocus'));const gi=$('grandIcon');if(gi)gi.classList.add('tutFocus');\n  guide('將軍企9格外圍四邊位：前／後／左／右','拖左邊發光嘅熾陽將軍，放入任何一個發光邊位');return}"
+   Replace with:
+     " if(step===1){if(e.target.closest&&e.target.closest('.icon'))return;e.preventDefault();e.stopPropagation();step=15;\n  guide('換位教學：前排坦克・中排輸出・後排治療','近戰企前排、遠戰企後排；拖拉或點選兩隻武將換位一次。雙擊icon可睇技能');return}"
+   注意：呢個 rep 已包含「step1 click icon 唔跳步」，coordinator 唔好再另外做嗰個 rep，
+   否則 old string 對唔上。place() 唔使 rep：step15>=2，已過 `if(step<2)` 擋截；
+   fragment wrap place() 偵測換位，換完先去 step2 將軍步。
+   本 fragment 假設 coordinator 已做：刪劇本補神力/FORCED={}/刪R1無條件定格timer、
+   hudW onclick 加 divine>=25 檢查（41/51 舊分支放行俾佢行；52 舊分支被本 fragment
+   capture 截走，保留只作後備）、spotBlock 容許 .icon dblclick、step3 只准 startBattleBtn、
+   dim .38、刪「30 × 20」、nearestFoe 坦克優先、近戰返 home、CSS cards/bonds 教學隱藏
+   （body.free43 先顯示）/#detail z960/spFreezeBackdrop .38。
+   Step 表：15換位 -> 2將軍 -> 25天氣 -> 3開戰 -> 35/4 R1天火 ->
+   40 R2預告爆發等神力 -> 41定格月霧 -> 42集火守護神 -> 44/45自由轉天氣清R2 ->
+   43入R3 -> 50忠誠嚎叫buff等神力 -> 51定格甘霖 -> 52自由戰鬥等buff完轉熾陽 ->
+   54雙技(烈焰衝鋒+自己集火+天火) -> 55守護神再爆發只提示自己揀月霧 ->
+   56清敵 -> 5完成 -> 6/free。 */
+(function(){
+'use strict';
+var S={
+  phase:'idle', lastStep:null, stepAt:0, shotFreeze:false, shotStep:null, shotDivine:12,
+  swapInitSig:null, swapDone:false,
+  r2BurstDone:false, r2BurstAt:0, r2Earliest41:0, r2SunPrompted:false, step44At:0,
+  buffMs:8000, r3Earliest51:0, activeDone:false, ultDone:false, moonDone:false,
+  prevActiveCd:0, burst55At:0, ultVia43:false, lastPressureAt:0, lastMoonGuideAt:0,
+  victoryAt:0, guardianRef:null, lastWeatherAt:0, lastGuideKey:'', lastTick:Date.now(),
+  modalWasOpen:false, hudDownAt:0, ultLegacyAt:0
+};
+function $(id){return document.getElementById(id)}
+function now(){return Date.now()}
+function foes(){return (typeof CV!=='undefined'&&CV.ents)?CV.ents.filter(function(e){return e.enemy&&e.hp>0}):[]}
+function allies(){return (typeof CV!=='undefined'&&CV.ents)?CV.ents.filter(function(e){return !e.enemy}):[]}
+function guardian(){var g=foes().find(function(e){return e.id==='e0'});if(g)S.guardianRef=g;return g||null}
+function strongestFoe(){return foes().slice().sort(function(a,b){return b.hp-a.hp})[0]||null}
+function syncEnt(e){if(typeof grid45==='function'){var p=grid45(e.gx,e.gy);e.x=p.x;e.y=p.y;e.homeY=p.y}}
+function fx(name,arg){try{if(window.__fx43&&typeof window.__fx43[name]==='function')window.__fx43[name](arg)}catch(_){}}
+
+/* ---------- 1. 技能卡數字定版（detail/hover 都係 live 讀 g.s） ---------- */
+var GRAND_SKILLS={
+  sun:'光環：全隊攻擊+15%・熾陽天氣再+10%<br>主動 烈焰衝鋒：前方180%魔法傷害＋疊1層燃燒<br>大技 天火降臨：全體200%魔法傷害＋疊1層燃燒',
+  rain:'光環：全隊防禦+15%・甘霖天氣護盾量+20%<br>主動 祈雨：全隊攻速+10%，持續8秒<br>大技 洪流護城：全隊護盾25%＋擊退敵人',
+  moon:'光環：全隊攻速+10%・月霧天氣冷卻-20%<br>主動 月之祝福：全隊全能力+5%＋敵人虛弱2秒<br>大技 月華加持：全隊攻擊+20%・攻速+20%・暴擊+15%，持續8秒'
+};
+if(typeof grands!=='undefined')grands.forEach(function(g){if(GRAND_SKILLS[g.id])g.s=GRAND_SKILLS[g.id]});
+
+/* ---------- guide wrap：蓋 GUIDE32[52] 舊文案，唔同 tut36 計數改寫打架 ---------- */
+function buffGuide(){
+  var sec=Math.max(0,Math.ceil(S.buffMs/1000));
+  if(S.buffMs>0)return['甘霖守住！忠誠嚎叫buff仲有'+sec+'秒','自由戰鬥頂住，buff完自己撳熾陽輸出（消耗25神力）'];
+  return['嚎叫buff完啦！自己撳熾陽輸出','撳熾陽圓掣（消耗25神力），之後放雙技上燃燒'];
+}
+var prevGuide43=guide;
+guide=function(t,sub){
+  sub=sub||'';
+  if(step===52&&/守住啦|轉返熾陽/.test(String(t))){var b=buffGuide();t=b[0];sub=b[1]}
+  if(step===53&&/神力儲滿/.test(String(t))){t='神力夠啦！撳「天火降臨」';sub='天火降臨：全體200%魔法＋疊1層燃燒（消耗50神力）'}
+  prevGuide43(t,sub);
+};
+function guide43(t,sub){
+  var key=t+'|'+(sub||'');
+  if(key===S.lastGuideKey)return;
+  S.lastGuideKey=key;
+  guide(t,sub||'');
+}
+function guide43Force(t,sub){S.lastGuideKey='';guide43(t,sub)}
+
+/* ---------- 自建橫額 overlay（唔用 ROUND cutin，唔會俾 tut37 剝 sub） ---------- */
+var banner=document.createElement('div');
+banner.id='tut43Banner';
+banner.style.cssText='position:absolute;left:50%;top:16cqh;transform:translateX(-50%);z-index:965;pointer-events:none;display:none;text-align:center;padding:2.2cqh 4cqw;border-radius:26px;border:3px solid #e7be6a;background:linear-gradient(180deg,rgba(36,20,8,.94),rgba(59,38,25,.97));box-shadow:0 22px 54px rgba(0,0,0,.55);color:#fff6df;max-width:82cqw';
+banner.innerHTML='<div id="tut43BannerTitle" style="font-size:5.2cqh;font-weight:1000;letter-spacing:.08em;line-height:1.15"></div><div id="tut43BannerSub" style="font-size:2.4cqh;font-weight:850;color:#ffd98a;margin-top:.8cqh;line-height:1.45"></div>';
+($('app')||document.body).appendChild(banner);
+var bannerTimer=0;
+function showBanner(title,sub,ms){
+  $('tut43BannerTitle').textContent=title;
+  $('tut43BannerSub').textContent=sub||'';
+  banner.style.display='block';
+  clearTimeout(bannerTimer);
+  if(ms&&!S.shotFreeze)bannerTimer=setTimeout(hideBanner,ms);
+}
+function hideBanner(){banner.style.display='none'}
+
+/* ---------- setWeather wrap：記轉場時間，cvHit 唔好將轉場視覺命中計做受擊神力 ---------- */
+var prevSetWeather43=setWeather;
+setWeather=function(w){S.lastWeatherAt=now();return prevSetWeather43(w)};
+
+/* ---------- spotClickable wrap：自由戰鬥步唔好俾 spotBlock 鎖死 ---------- */
+if(typeof spotClickable==='function'){
+  var prevSpot43=spotClickable;
+  spotClickable=function(){
+    if([15,40,44,45,50,52,54,55,56].indexOf(step)>=0)return null;
+    return prevSpot43();
+  };
+}
+
+/* ---------- 2. 換位教學 step15 ---------- */
+function placedSig(){
+  return Object.keys(placed).sort().map(function(id){
+    var c=placed[id];return id+':'+(c&&c.dataset?c.dataset.i:'?');
+  }).join(',');
+}
+function enterSwap15(){
+  S.phase='swap15';S.swapDone=false;S.swapInitSig=placedSig();
+  document.querySelectorAll('.grandSlot').forEach(function(el){el.classList.remove('tutFocus')});
+  var gi=$('grandIcon');if(gi)gi.classList.remove('tutFocus');
+  guide43Force('換位教學：前排坦克・中排輸出・後排治療',
+    '近戰企前排、遠戰企後排；拖拉或點選兩隻武將換位一次。雙擊icon可睇技能');
+}
+function finishSwap15(){
+  if(step!==15||S.swapDone)return;
+  S.swapDone=true;window._sel=null;
+  step=2;S.phase='grand';
+  document.querySelectorAll('.grandSlot').forEach(function(el){el.classList.add('tutFocus')});
+  var gi=$('grandIcon');if(gi)gi.classList.add('tutFocus');
+  guide43Force('換位完成！將軍企9格外圍四邊位：前／後／左／右',
+    '拖左邊發光嘅熾陽將軍，放入任何一個發光邊位');
+}
+var prevPlace43=place;
+place=function(id,cell){
+  var before=(step===15)?placedSig():null;
+  var r=prevPlace43(id,cell);
+  if(step===15&&before!==null&&placedSig()!==before)finishSwap15();
+  return r;
+};
+/* 點選換位（拖拉以外）：點一隻選取，再點另一隻/空格換位；雙擊照開 detail */
+document.addEventListener('click',function(e){
+  if(step!==15||free)return;
+  var icon=e.target.closest&&e.target.closest('.icon');
+  if(!icon)return;
+  var id=icon.dataset.id;
+  if(['sun','rain','moon'].indexOf(id)>=0)return;
+  var cell=icon.closest&&icon.closest('#board .cell');
+  if(cell&&window._sel&&window._sel!==id){
+    e.preventDefault();e.stopPropagation();
+    place(window._sel,cell);
+    return;
+  }
+  window._sel=id;
+  var g=(typeof generals!=='undefined')?generals.find(function(x){return x.id===id}):null;
+  guide43('已選'+(g?g.n:id)+'，再點另一隻武將或空格換位','前排坦克・中排輸出・後排治療；雙擊icon睇技能');
+},true);
+
+/* ---------- 5. 回合重置 ---------- */
+function resetAllies43(){
+  if(typeof CV==='undefined')return;
+  ['nums','clouds','slashes','parts','skyFire','yarnBalls','tigerClaws','tigerHits'].forEach(function(k){
+    if(Array.isArray(CV[k]))CV[k]=[];
+  });
+  CV.focusId=null;CV.trans=null;CV.banner=null;CV.paused=false;
+  allies().forEach(function(e){
+    e.hp=100;e.gx=e.homeGx;e.gy=e.homeGy;e.state='idle';e.st=0;
+    e.flash=0;e.knock=0;e.shield=false;e.shieldValue=0;e.burnStacks=0;
+    e.weakT=0;e.cd=Math.max(e.cd||0,0.3);e.target=null;e.hitDone=false;e.labelDy=0;
+    syncEnt(e);
+  });
+  var mark=$('focusMark');if(mark)mark.style.display='none';
+}
+function burstAllies(dmg,label){
+  allies().forEach(function(e){if(e.hp>0)e.hp=Math.max(25,e.hp-dmg)});
+  fx('burst',{label:label||'guardian-burst',foe:(guardian()||strongestFoe()||{}).name||''});
+  if(typeof CV!=='undefined')CV.shake=Math.max(CV.shake||0,0.5);
+}
+
+/* ---------- 3/4. R2/R3 狀態機：wrap startRound + cutin callback 同步改 step ---------- */
+function enterR2Telegraph(){
+  var g=guardian(),name=g?g.name:'柴犬大將軍';
+  step=40;S.phase='r2-telegraph';S.r2BurstDone=false;
+  S.r2BurstAt=now()+1500;S.r2Earliest41=now()+2800;S.r2SunPrompted=false;
+  if(typeof CV!=='undefined'){CV.combatActive=true;CV.paused=false}
+  showBanner('守護神大技預告',name+'蓄力爆發中・儲夠25神力轉月霧回復',2400);
+  guide43Force('守護神大技預告！'+name+'就嚟爆發',
+    '戰鬥繼續：前排坦克頂住，儲夠25神力先定格轉月霧（神力'+divine+'/25）');
+}
+function enterR3Howl(){
+  step=50;S.phase='r3-howl';S.buffMs=8000;S.r3Earliest51=now()+3000;
+  S.activeDone=false;S.ultDone=false;S.moonDone=false;S.victoryAt=0;S.burst55At=0;S.ultVia43=false;
+  if(typeof CV!=='undefined'){CV.combatActive=true;CV.paused=false}
+  showBanner('忠誠嚎叫','全軍攻速+20%，持續8秒',2600);
+  fx('howl',{});
+  guide43Force('忠誠嚎叫！敵軍全軍攻速+20%（8秒）',
+    'buff等待期戰鬥繼續，儲夠25神力先定格轉甘霖防守（神力'+divine+'/25）');
+}
+var prevStartRound43=startRound;
+startRound=function(n){
+  if(n===2){S.phase='r2-pending';S.guardianRef=null;resetAllies43()}
+  if(n===3){S.phase='r3-pending';S.guardianRef=null;S.buffMs=8000;
+    S.activeDone=false;S.ultDone=false;S.moonDone=false;S.victoryAt=0;resetAllies43()}
+  return prevStartRound43(n);
+};
+var prevCutin43=cutin;
+cutin=function(t,sub,cb,img){
+  var title=String(t).trim();
+  if(title==='ROUND 2'&&S.phase==='r2-pending'){
+    return prevCutin43(t,sub,function(){if(cb)cb();enterR2Telegraph()},img);
+  }
+  if(title==='ROUND 3'&&S.phase==='r3-pending'){
+    return prevCutin43(t,sub,function(){if(cb)cb();enterR3Howl()},img);
+  }
+  return prevCutin43(t,sub,cb,img);
+};
+
+/* ---------- 雙技 / 月霧 / 清敵 ---------- */
+function dualGuide(){
+  if(!S.activeDone){
+    var cd=(typeof CV!=='undefined')?Math.ceil(CV.grandActiveCd||0):0;
+    guide43Force('雙技上燃燒：先撳「烈焰衝鋒」'+(cd>0?'（冷卻'+cd+'秒）':''),
+      '180%魔法＋疊1層燃燒；自己點敵人集火，神力夠50再撳天火降臨（神力'+divine+'/50）');
+  }else if(!S.ultDone){
+    guide43Force(divine>=50?'烈焰衝鋒完成！撳「天火降臨」':'烈焰衝鋒完成！儲神力放天火',
+      '自己點敵人集火；天火200%魔法＋疊1層燃燒，要50神力（神力'+divine+'/50）');
+  }
+}
+function enter55Burst(){
+  if(step!==54)return;
+  var src=guardian()||strongestFoe();
+  step=55;S.phase='r3-moon-choice';S.lastPressureAt=now();S.lastMoonGuideAt=now();
+  if(typeof CV!=='undefined')CV.combatActive=true;
+  burstAllies(18,'guardian-reburst');
+  showBanner('守護神再爆發',(src?src.name:'敵軍')+'重擊全隊・自己揀月霧回復',2200);
+  guide43Force('守護神再爆發！今次自己揀天氣',
+    divine>=25?'提示：撳月霧回復（消耗25神力）；揀其他天氣都得，但唔回復會慢慢被打殘'
+              :'提示：儲夠25神力自己撳月霧回復（神力'+divine+'/25）');
+}
+function enter56(){
+  if(step===56||step===5)return;
+  step=56;S.phase='r3-clear';S.victoryAt=0;
+  if(typeof CV!=='undefined')CV.combatActive=true;
+  var f=strongestFoe();
+  guide43Force('清埋剩低敵人先完成',f?('全隊集火'+f.name+'，點敵人可轉鎖；敵全滅先結算'):'敵全滅，準備結算');
+}
+function castUlt43(){
+  S.ultDone=true;S.ultVia43=true;S.burst55At=0;
+  setDivine(divine-50);
+  if(typeof CV!=='undefined')CV.combatActive=true;
+  fx('skyFire',{});
+  /* 唔行 tut30 damageAll：佢逐隻 set hp=0 全滅，會跳過守護神再爆發+自己揀月霧。
+     改做 200% 傷害結算但保留守護神/最強敵做爆發源，56 清敵先完成。 */
+  grandUlt('天火降臨','熾陽將軍大技・全體200%魔法＋疊1層燃燒',function(){
+    var keep=guardian()||strongestFoe();
+    if(keep)keep.hp=Math.max(keep.hp,80); /* tut43: 保留爆發源，唔俾天火一波清晒跳過自選月霧 */
+    foes().slice().forEach(function(e,i){
+      setTimeout(function(){
+        if(e.hp<=0)return;
+        cvHit(e,'burn',true,allies().find(function(a){return a.grand})||null);
+        e.burnStacks=Math.min(3,(e.burnStacks||0)+1);
+        if(e===keep&&e.hp<35)e.hp=35;
+      },i*130);
+    });
+    setTimeout(function(){
+      if(step!==54)return;
+      if(!foes().length)enter56();else enter55Burst();
+    },700+foes().length*130);
+  });
+  guide43Force('天火降臨！全體200%魔法＋燃燒','睇住守護神，之後自己揀天氣應對再爆發');
+}
+
+/* window capture：grandActive 偵測 + grandUlt 接管（document capture 嘅 tut30/tut36
+   用 stopImmediatePropagation，append 嘅 document handler 收唔到，要喺 window 先睇） */
+window.addEventListener('click',function(e){
+  if(!e.target.closest)return;
+  if(e.target.closest('#grandActiveBtn')){
+    if(step===54)setTimeout(function(){
+      if(typeof CV!=='undefined'&&(CV.grandActiveCd||0)>10&&!S.activeDone){
+        S.activeDone=true;dualGuide();
+      }
+    },120);
+    return;
+  }
+  if(!e.target.closest('#grandUltBtn'))return;
+  if(step===53){S.ultLegacyAt=now();return} /* 舊路徑放行，watcher 壓完成 overlay */
+  if(step===54){
+    e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+    if(S.ultDone)return;
+    if(divine<50){guide43Force('神力未夠50','命中、受擊同每秒回復都會儲神力（神力'+divine+'/50）');return}
+    if(!S.activeDone){guide43Force('先撳「烈焰衝鋒」上燃燒','雙技次序：烈焰衝鋒180%疊1層，再天火200%疊1層');return}
+    castUlt43();return;
+  }
+  if([40,42,50,52,55].indexOf(step)>=0){
+    e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+    guide43Force(step===55?'先自己揀月霧回復':'大技留返雙技步先放',
+      step===52?'等嚎叫buff完轉熾陽，入雙技步先放烈焰衝鋒+天火':'跟住教學次序，儲神力先');
+  }
+},true);
+
+/* ---------- hudW capture：邊啲截、邊啲放行 ----------
+   放行舊分支：41月霧、51甘霖（coordinator 已加 divine>=25 檢查）。
+   截走自理：44/45自由轉、52轉熾陽去54、54/55/56、40/50/42/53提示、free扣25。 */
+document.addEventListener('pointerdown',function(e){
+  if(e.target.closest&&e.target.closest('.hudW'))S.hudDownAt=now();
+},true);
+function trySwitchWeather(w){
+  if(w===weather){guide43Force('已經係'+w+'天氣','揀其他天氣先要消耗25神力');return false}
+  if(divine<25){guide43Force('神力未夠25，轉唔到天氣','命中、受擊同每秒回復都會儲神力（神力'+divine+'/25）');return false}
+  setDivine(divine-25);setWeather(w);return true;
+}
+document.addEventListener('click',function(e){
+  var btn=e.target.closest&&e.target.closest('.hudW');
+  if(!btn)return;
+  if(S.hudDownAt&&now()-S.hudDownAt>430)return; /* 長按睇 tip，唔好當轉天氣 */
+  var w=btn.dataset.w;
+  if(free){
+    e.preventDefault();e.stopPropagation();
+    if(trySwitchWeather(w))guide43Force('已轉'+w+'天氣','自由模式轉天氣消耗25神力（神力'+divine+'/100）');
+    return;
+  }
+  if(step===41){if(w!=='月霧')guide43Force('大技將至，先轉月霧回復','撳發光嘅月霧圓掣（消耗25神力）');return}
+  if(step===51){if(w!=='甘霖')guide43Force('敵軍加速中，先轉甘霖防守','撳發光嘅甘霖圓掣（消耗25神力）');return}
+  if(step===44||step===45){
+    e.preventDefault();e.stopPropagation();
+    if(trySwitchWeather(w)){
+      if(w==='熾陽'){
+        var others=foes().filter(function(f){return f.id!=='e0'}).map(function(f){return f.name});
+        guide43Force('轉熾陽輸出！全隊攻擊提升',
+          '前排坦克頂住'+(others.length?others.join('、'):'其餘敵將')+'，全隊集火清敵');
+      }else guide43Force('已轉'+w+'天氣','自己揀天氣消耗25神力；想輸出可轉熾陽');
+    }
+    return;
+  }
+  if(step===52){
+    e.preventDefault();e.stopPropagation();
+    if(w==='熾陽'){
+      if(trySwitchWeather(w)){step=54;S.phase='r3-dual';S.activeDone=false;S.ultDone=false;S.ultVia43=false;S.burst55At=0;dualGuide()}
+    }else if(trySwitchWeather(w)){
+      var b=buffGuide();guide43Force('已轉'+w+'，但輸出要熾陽',b[0]+'；準備好自己撳熾陽');
+    }
+    return;
+  }
+  if(step===54){
+    e.preventDefault();e.stopPropagation();
+    if(trySwitchWeather(w))dualGuide();
+    return;
+  }
+  if(step===55){
+    e.preventDefault();e.stopPropagation();
+    if(w==='月霧'&&weather==='月霧'){S.moonDone=true;enter56();return}
+    if(trySwitchWeather(w)){
+      if(w==='月霧'){S.moonDone=true;enter56()}
+      else guide43Force('轉咗'+w+'，但冇回復','提示自己揀月霧先頂得住；唔轉會慢慢被打殘（唔會鎖死）');
+    }
+    return;
+  }
+  if(step===56){
+    e.preventDefault();e.stopPropagation();
+    if(trySwitchWeather(w))enter56Guide();
+    return;
+  }
+  if(step===40||step===50){
+    e.preventDefault();e.stopPropagation();
+    guide43Force('儲夠25神力先定格轉天氣','戰鬥繼續，命中同受擊都會加神力（神力'+divine+'/25）');
+    return;
+  }
+  if(step===42||step===53){
+    e.preventDefault();e.stopPropagation();
+    guide43Force(step===42?'先點守護神立牌集火':'先撳「天火降臨」','跟住發光目標做，之後先自由轉天氣');
+  }
+},true);
+function enter56Guide(){
+  var f=strongestFoe();
+  guide43Force('清埋剩低敵人先完成',f?('全隊集火'+f.name+'；敵全滅先結算'):'敵全滅，準備結算');
+}
+
+/* ---------- 6. 受擊加神力 + 教學保底（保留全部參數，含 attacker 第4參數） ---------- */
+var prevCvHit43=cvHit;
+cvHit=function(target,type,crit,attacker){
+  var r=prevCvHit43(target,type,crit,attacker);
+  if(target&&!target.enemy&&type!=='heal'&&type!=='shield'){
+    var transitionVisual=!attacker&&(type==='burn'||type==='water')&&(now()-S.lastWeatherAt<1500);
+    if(!transitionVisual&&typeof CV!=='undefined'&&CV.ents&&CV.ents.indexOf(target)>=0){
+      setDivine(divine+2);
+    }
+    if([40,42,44,45,50,52,54,55,56].indexOf(step)>=0&&target.hp<20)target.hp=20;
+  }
+  if(target&&target.enemy&&target===S.guardianRef&&
+     [40,41,42,50,52,54].indexOf(step)>=0&&!(step===54&&S.ultDone)&&target.hp<=0){
+    target.hp=15;target.state='idle';target.gx=target.homeGx;target.gy=target.homeGy;syncEnt(target);
+    if(CV.ents.indexOf(target)<0)CV.ents.push(target);
+  }
+  return r;
+};
+
+/* ---------- 7. 天氣計數：第N/3張標籤 + 關 modal 後 guide 啱數 ---------- */
+function weatherSeenCount(){return document.querySelectorAll('.wCard.seen').length}
+function syncWeatherCount(){
+  var modal=$('weatherModal');if(!modal)return;
+  var open=modal.style.display==='flex';
+  if(open){
+    var card=modal.querySelector('.wmCard');
+    var label=$('tut43WeatherCount');
+    if(card&&!label){
+      card.style.position='relative';
+      label=document.createElement('div');label.id='tut43WeatherCount';
+      label.style.cssText='position:absolute;top:14px;right:16px;z-index:2;background:rgba(42,24,68,.92);color:#ffe9b8;border:2px solid #e7be6a;border-radius:999px;padding:6px 14px;font-size:20px;font-weight:1000';
+      card.appendChild(label);
+    }
+    if(label){
+      var h2=modal.querySelector('h2'),w=h2?h2.textContent:'';
+      var order={'熾陽':1,'甘霖':2,'月霧':3};
+      var seenCard=document.querySelector('.wCard.seen[data-w="'+w+'"]');
+      var n=seenCard?(order[w]||weatherSeenCount()):Math.min(3,weatherSeenCount()+1);
+      label.textContent='第'+n+'/3張';
+      label.style.display='block';
+    }
+  }
+  if(S.modalWasOpen&&!open&&step===25){
+    setTimeout(function(){
+      if(step!==25)return;
+      var seen=weatherSeenCount();
+      if(seen<3)guide43Force('第'+seen+'/3張天氣睇完','繼續點埋其餘天氣大卡，睇晒三個先揀熾陽開局');
+      else guide43Force('三個天氣睇晒啦！今次先試熾陽開局','點熾陽大卡確認，之後撳右下「開戰」');
+    },60);
+  }
+  S.modalWasOpen=open;
+}
+
+/* ---------- 主 tick：狀態機守衛（30ms，快過 tut32 110ms / tut36 150ms） ---------- */
+function onStepEnter(){
+  S.stepAt=now();
+  if(step===15)enterSwap15();
+  else if(step===2)S.phase='grand';
+  else if(step===25)S.phase='weather-cards';
+  else if(step===3)S.phase='ready';
+  else if(step===35||step===4)S.phase='r1';
+  else if(step===41)S.phase='r2-moon-freeze';
+  else if(step===42)S.phase='r2-focus';
+  else if(step===44){S.phase='r2-free-sun';S.step44At=now()}
+  else if(step===45)S.phase='r2-free-sun';
+  else if(step===43)S.phase='r2-done';
+  else if(step===51)S.phase='r3-rain-freeze';
+  else if(step===52){
+    S.phase='r3-buff-wait';
+    setTimeout(function(){if(step===52){var b=buffGuide();guide43Force(b[0],b[1])}},260);
+  }
+  else if(step===54){S.phase='r3-dual';dualGuide()}
+  else if(step===55)S.phase='r3-moon-choice';
+  else if(step===56)S.phase='r3-clear';
+  else if(step===5)S.phase='complete';
+  else if(step===6)S.phase='free';
+}
+setInterval(function(){
+  var t=now(),dt=Math.min(200,t-S.lastTick);S.lastTick=t;
+  /* 8. free 模式 class（CSS 顯示返 cards/bonds） */
+  document.body.classList.toggle('free43',free===true);
+  if(free&&S.phase!=='free')S.phase='free';
+  syncWeatherCount();
+  if(step!==S.lastStep){S.lastStep=step;onStepEnter()}
+  /* 換位後備偵測（place wrap 以外嘅路徑改咗 placed 都捉到） */
+  if(step===15&&S.swapInitSig&&placedSig()!==S.swapInitSig)finishSwap15();
+  if(S.shotFreeze){shotGuard();return}
+  var battleOn=$('battle')&&$('battle').style.display==='block';
+  if(!battleOn||typeof CV==='undefined')return;
+  guardian();
+  /* 我方保底唔好軟鎖；守護神教學步唔好未集火/未雙技就死咗 */
+  if([40,42,44,45,50,52,54,55,56].indexOf(step)>=0){
+    allies().forEach(function(e){if(e.hp<20)e.hp=20});
+  }
+  if([40,41,42,50,52,54].indexOf(step)>=0&&S.guardianRef){
+    var g=S.guardianRef;
+    if(CV.ents.indexOf(g)<0){g.hp=Math.max(g.hp,15);g.state='idle';g.gx=g.homeGx;g.gy=g.homeGy;syncEnt(g);CV.ents.push(g)}
+    else if(g.hp<12)g.hp=12;
+  }
+  if(step===40){
+    CV.combatActive=true;
+    if(!S.r2BurstDone&&t>=S.r2BurstAt){
+      S.r2BurstDone=true;burstAllies(20,'guardian-burst');
+      var gn=(guardian()||{}).name||'守護神';
+      guide43Force(gn+'爆發！全隊受重擊','儲夠25神力定格轉月霧回復（神力'+divine+'/25）');
+    }else if(S.r2BurstDone&&divine<25){
+      guide43('守護神爆發後頂住！儲神力轉月霧','命中、受擊同每秒回復都會加神力（神力'+divine+'/25）');
+    }
+    if(S.r2BurstDone&&t>=S.r2Earliest41&&divine>=25){hideBanner();step=41}
+  }
+  else if(step===44||step===45){
+    CV.combatActive=true;
+    if(weather!=='熾陽'&&divine>=25&&!S.r2SunPrompted&&t-(S.step44At||t)>1800){
+      S.r2SunPrompted=true;
+      var f=strongestFoe();
+      guide43Force('神力夠25啦！自己撳熾陽輸出',
+        '前排坦克頂住其他敵將，全隊集火'+(f?f.name:'守護神')+'；轉天氣消耗25神力');
+    }
+  }
+  else if(step===50){
+    CV.combatActive=true;
+    S.buffMs=Math.max(0,S.buffMs-dt);
+    if(divine<25)guide43('忠誠嚎叫buff期間頂住！儲神力轉甘霖',
+      '全軍攻速+20%剩'+Math.max(0,Math.ceil(S.buffMs/1000))+'秒（神力'+divine+'/25）');
+    if(t>=S.r3Earliest51&&divine>=25){hideBanner();step=51}
+  }
+  else if(step===52){
+    CV.combatActive=true; /* tut32 sync32 每110ms凍結52，呢度30ms持續解凍做自由戰鬥 */
+    var before=S.buffMs;
+    S.buffMs=Math.max(0,S.buffMs-dt);
+    if(before>0&&S.buffMs===0){var b=buffGuide();guide43Force(b[0],b[1])}
+    else if(S.buffMs>0)guide43('甘霖守住！忠誠嚎叫buff仲有'+Math.ceil(S.buffMs/1000)+'秒',
+      '自由戰鬥頂住，buff完自己撳熾陽輸出（消耗25神力）');
+  }
+  else if(step===54){
+    CV.combatActive=true;
+    var cd=CV.grandActiveCd||0;
+    if(cd>S.prevActiveCd+5&&!S.activeDone){S.activeDone=true;dualGuide()}
+    S.prevActiveCd=cd;
+    if(S.activeDone&&!S.ultDone&&divine>=50){
+      guide43('烈焰衝鋒完成！撳「天火降臨」','天火200%魔法＋疊1層燃燒，要50神力（神力'+divine+'/50）');
+    }
+    if(!foes().length)enter56();
+    else if(S.activeDone&&S.ultDone&&!S.ultVia43&&!S.burst55At){
+      /* 舊路徑天火（step53/divine扣50）後備：雙技齊就入55 */
+      S.burst55At=t+600;
+    }else if(S.burst55At&&t>=S.burst55At){S.burst55At=0;enter55Burst()}
+  }
+  else if(step===55){
+    CV.combatActive=true;
+    if(!foes().length){enter56()}
+    else{
+      if(weather!=='月霧'&&t-S.lastPressureAt>=2000){
+        S.lastPressureAt=t;
+        allies().forEach(function(e){if(e.hp>0)e.hp=Math.max(20,e.hp-3)});
+      }
+      if(t-S.lastMoonGuideAt>=6000){
+        S.lastMoonGuideAt=t;
+        guide43Force('自己揀月霧回復先頂得住',
+          divine>=25?'撳月霧圓掣（消耗25神力）；揀其他都得，但唔回復會慢慢被打殘'
+                    :'儲夠25神力撳月霧（神力'+divine+'/25）');
+      }
+    }
+  }
+  else if(step===56){
+    CV.combatActive=true;
+    if(!foes().length&&!S.victoryAt){
+      S.victoryAt=t;CV.combatActive=false;
+      fx('victory',{});
+      guide43Force('敵全滅！三回合教學完成','全隊返位慶祝，準備自由排陣');
+      setTimeout(function(){
+        if(step!==56)return;
+        step=5;S.phase='complete';
+        guide43Force('打得好！三回合教學完成','撳「自由排陣」試下唔同武將同天氣');
+        var c=$('tut36Complete');if(c)c.style.display='flex';
+      },1200);
+    }
+  }
+  /* 完成 watcher：天火舊路徑 step5 但仲有敵，壓住 overlay 返去清敵，
+     30ms 快過 tut36 150ms interval；completeShown 已 true 時最後自己顯示 overlay */
+  if(step===5&&(CV.round===3||S.phase==='complete')&&foes().length){
+    var comp=$('tut36Complete');if(comp)comp.style.display='none';
+    CV.paused=false;CV.combatActive=true;S.victoryAt=0;
+    if(S.activeDone&&S.ultDone&&!S.moonDone&&S.phase!=='r3-clear'){
+      step=55;S.phase='r3-moon-choice';
+      guide43Force('仲有敵人未清，唔好咁快完成','自己揀月霧回復，再清埋剩低敵人');
+    }else{
+      step=56;S.phase='r3-clear';enter56Guide();
+    }
+  }else if(step===5&&CV.round===3&&!foes().length){
+    var comp2=$('tut36Complete');if(comp2&&comp2.style.display!=='flex')comp2.style.display='flex';
+  }
+},30);
+
+/* ---------- 10. ?shot= hooks（唔撞舊 hook，定格俾截圖） ---------- */
+function shotGuard(){
+  if(S.shotStep===15){
+    step=15;S.phase='swap15';
+    var intro=$('introOverlay');
+    if(intro){intro.classList.add('mk-gone');intro.style.setProperty('display','none','important')}
+    var npc=$('npcGuide');if(npc)npc.style.display='';
+    guide43('換位教學：前排坦克・中排輸出・後排治療',
+      '近戰企前排、遠戰企後排；拖拉或點選兩隻武將換位一次。雙擊icon可睇技能');
+    return;
+  }
+  if(S.shotStep===40||S.shotStep===50){
+    ['cutin','grandSlide','introStartBtn'].forEach(function(id){
+      var el=$(id);if(el)el.style.display='none';
+    });
+    if(window.BattleIntroFlow){BattleIntroFlow.isIntroFreeze=false;BattleIntroFlow.started=true;BattleIntroFlow.done=true}
+    var hud=$('hud');if(hud)hud.style.display='grid';
+    var bs=$('battleStatus');if(bs)bs.style.display='flex';
+    step=S.shotStep;setDivine(S.shotDivine);
+    if(typeof CV!=='undefined'){
+      CV.paused=false;CV.combatActive=false;
+      CV.ents.forEach(function(e){
+        e.state='idle';e.gx=e.homeGx;e.gy=e.homeGy;if(e.hp<=0)e.hp=100;syncEnt(e);
+      });
+      if(typeof cvDraw==='function')cvDraw();
+    }
+    if(S.shotStep===40){
+      S.phase='r2-telegraph';
+      showBanner('守護神大技預告','柴犬大將軍蓄力爆發中・儲夠25神力轉月霧回復',0);
+      guide43('守護神大技預告！柴犬大將軍就嚟爆發',
+        '戰鬥繼續：前排坦克頂住，儲夠25神力先定格轉月霧（神力'+S.shotDivine+'/25）');
+    }else{
+      S.phase='r3-howl';
+      showBanner('忠誠嚎叫','全軍攻速+20%，持續8秒',0);
+      guide43('忠誠嚎叫！敵軍全軍攻速+20%（8秒）',
+        'buff等待期戰鬥繼續，儲夠25神力先定格轉甘霖防守（神力'+S.shotDivine+'/25）');
+    }
+  }
+}
+(function shotHooks43(){
+  var shot=new URLSearchParams(location.search).get('shot');
+  if(shot==='tut43board'){
+    S.shotFreeze=true;S.shotStep=15;
+    setTimeout(function(){
+      var det=$('detail');if(det)det.style.display='none';
+      S.swapInitSig=placedSig();shotGuard();
+    },60);
+    return;
+  }
+  if(shot!=='tut43r2'&&shot!=='tut43r3')return;
+  var n=(shot==='tut43r2')?2:3;
+  S.shotFreeze=true;S.shotStep=(n===2?40:50);S.shotDivine=(n===2?12:18);
+  var intro=$('introOverlay');
+  if(intro){intro.classList.add('mk-gone');intro.style.setProperty('display','none','important')}
+  var npc=$('npcGuide');if(npc)npc.style.display='';
+  try{
+    var slot=document.querySelector('.grandSlot[data-grand="top"]');
+    if(slot&&!slot.querySelector('.icon')){step=2;placeGrand('sun',slot)}
+  }catch(_){}
+  step=3;
+  Promise.resolve(startBattle()).then(function(){
+    setTimeout(function(){
+      if(typeof spawnEnemies==='function')spawnEnemies(n);
+      if(typeof CV!=='undefined')CV.round=n;
+      resetAllies43();guardian();
+      shotGuard();
+    },900);
+  });
+})();
+
+/* ---------- 9. 驗證 state ---------- */
+window.__tut43flow={state:function(){return{
+  step:step,divine:divine,weather:weather,free:free,phase:S.phase,
+  buffMs:Math.round(S.buffMs),activeDone:S.activeDone,ultDone:S.ultDone,moonDone:S.moonDone,
+  r2BurstDone:S.r2BurstDone,swapDone:S.swapDone,combat:(typeof CV!=='undefined')?CV.combatActive:null,
+  round:(typeof CV!=='undefined')?CV.round:null,
+  foes:foes().map(function(e){return{id:e.id,name:e.name,hp:e.hp}}),
+  allies:allies().map(function(e){return{id:e.id,name:e.name,hp:e.hp}}),
+  weatherSeen:weatherSeenCount(),
+  banner:banner.style.display,
+  bannerTitle:($('tut43BannerTitle')||{}).textContent||''
+}}};
+})();
+
 </script>
 </body></html>
