@@ -149,6 +149,37 @@ body.shake #app{animation:shk .26s}
 #spotDim i{position:absolute;display:block;background:rgba(38,38,44,.58);backdrop-filter:grayscale(.9) brightness(.62);-webkit-backdrop-filter:grayscale(.9) brightness(.62)}
 .spotTarget{outline:3px solid #ffd34d!important;outline-offset:2px;box-shadow:0 0 0 6px rgba(255,211,77,.35),0 0 26px 8px rgba(255,190,60,.75)!important;filter:none!important;opacity:1!important;animation:spotPulse 1s ease-in-out infinite}
 @keyframes spotPulse{50%{box-shadow:0 0 0 10px rgba(255,211,77,.18),0 0 38px 14px rgba(255,190,60,.95)}}
+
+/* soft borders throughout */
+.panel{border:1.5px solid rgba(122,84,54,.55);border-radius:20px;box-shadow:0 10px 28px rgba(62,38,18,.20),inset 0 1px 0 #fffdf4}
+.icon .icImg{border:1.5px solid rgba(122,84,54,.6);border-radius:16px 16px 0 0}
+.icon .nmBar{border:1.5px solid rgba(122,84,54,.6);border-top:none;border-radius:0 0 16px 16px}
+.cell,.grandSlot{border-radius:18px;border-width:1.5px}
+.bond{border-radius:18px}.card{border-radius:18px}
+button{border:1.5px solid rgba(122,84,54,.65);box-shadow:0 4px 12px rgba(62,38,18,.22),inset 0 1px 0 #fff8}
+.filters select{border-radius:14px;border:1.5px solid rgba(158,123,86,.7)}
+/* character detail: Dragalia-style PC layout */
+#detail{background:rgba(24,14,8,.62);backdrop-filter:blur(3px)}
+#detail .panel{width:min(74cqw,1180px);max-width:94%;max-height:92%;overflow:auto;padding:0;border-radius:26px;display:grid;grid-template-columns:42% 58%}
+#dLeft{position:relative;background:radial-gradient(circle at 50% 32%,#fff6df,#f0d9ae 70%,#dfc08d);border-radius:26px 0 0 26px;display:flex;align-items:flex-end;justify-content:center;min-height:62cqh;overflow:hidden;cursor:pointer}
+#dLeft::after{content:'';position:absolute;left:12%;right:12%;bottom:5%;height:7%;background:radial-gradient(ellipse,rgba(90,55,20,.4),transparent 70%);border-radius:50%}
+#dPortrait{height:56cqh;max-width:96%;object-fit:contain;position:relative;z-index:1;filter:drop-shadow(2.5px 0 #fff) drop-shadow(-2.5px 0 #fff) drop-shadow(0 2.5px #fff) drop-shadow(0 -2.5px #fff);animation:dIdle 2.4s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes dIdle{50%{transform:translateY(-.7cqh) scale(1.012,.99)}}
+#dPortrait.react{animation:dReact .65s cubic-bezier(.2,1.4,.3,1)}
+@keyframes dReact{25%{transform:translateY(-3.2cqh) scale(.94,1.08) rotate(-3deg)}55%{transform:translateY(0) scale(1.08,.9)}75%{transform:translateY(-1.2cqh) scale(.98,1.03)}}
+#dTapHint{position:absolute;left:50%;bottom:2.2cqh;transform:translateX(-50%);z-index:2;background:rgba(59,38,25,.78);color:#fff6df;border-radius:999px;padding:.45cqh 1.4cqw;font-size:1.35cqh;font-weight:800;white-space:nowrap}
+#dRight{padding:2.6cqh 2cqw;display:flex;flex-direction:column;gap:1.3cqh}
+#dName{margin:0;font-size:4.4cqh;line-height:1.05;color:#4a2c14}
+#dChips{display:flex;gap:.6cqw;flex-wrap:wrap}
+#dChips span{background:#fff3d6;border:1.5px solid rgba(200,138,43,.65);border-radius:999px;padding:.4cqh 1.1cqw;font-weight:900;font-size:1.5cqh}
+.statRow{display:grid;grid-template-columns:7cqw 1fr 4.5cqw;align-items:center;gap:.8cqw;font-weight:900;font-size:1.55cqh}
+.statBar{height:1.5cqh;background:rgba(90,55,20,.18);border-radius:999px;overflow:hidden}
+.statBar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#ffb03a,#e05a2b)}
+.skillCard{background:linear-gradient(180deg,#fffaf0,#f7e8c8);border:1.5px solid rgba(200,138,43,.55);border-radius:18px;padding:1.2cqh 1.2cqw;font-size:1.65cqh;line-height:1.45}
+.skillCard b{color:#8a4a00}
+#dImgs{display:flex;gap:.8cqw}#dImgs figure{flex:1;margin:0}#dImgs img{width:100%;border-radius:16px;border:1.5px solid rgba(122,84,54,.55)}
+#dClose{align-self:flex-end}
+@media(max-width:760px){#detail .panel{grid-template-columns:1fr}#dLeft{min-height:34cqh;border-radius:26px 26px 0 0}#dPortrait{height:32cqh}}
 @media(max-width:760px){#main{grid-template-columns:31% minmax(0,1fr)}#bonds{display:none}#board{width:min(66cqh,62cqw)}}
 </style></head><body><div id="app">
 <section id="formation">
@@ -178,11 +209,11 @@ body.shake #app{animation:shk .26s}
 </section>
 <section id="battle"></section>
 <div id="hud" class="panel"><b>神力</b><div id="divine"><i></i></div>
-<button id="weatherBtn">轉天氣</button><button id="ultBtn">將軍大技</button><button id="focusBtn">集火</button></div>
+<button class="hudW" id="wSun" data-w="熾陽">☀熾陽</button><button class="hudW" id="wRain" data-w="甘霖">🌧甘霖</button><button class="hudW" id="wMoon" data-w="月霧">🌙月霧</button><button id="ultBtn">將軍大技</button><button id="focusBtn">集火</button></div>
 <div id="cutin"><img id="cutImg" alt=""><div class="banner panel"><h1 id="cutTitle">ROUND 1</h1><p id="cutSub"></p></div></div>
 <div id="grandSlide"><div class="beam"></div><div class="ultName" id="ultName">天火降臨</div><div class="ultSub" id="ultSub"></div><img id="grandImg" alt="熾陽將軍"></div>
 <div id="spotDim"></div>
-<div id="detail"><div class="panel"><h2 id="dName"></h2><div id="dImgs"></div><p id="dBody"></p><button onclick="detail.style.display='none'">關閉</button></div></div>
+<div id="detail"><div class="panel"><div id="dLeft" title="撳角色"><img id="dPortrait" alt=""><div id="dTapHint">撳下佢啦</div></div><div id="dRight"><h2 id="dName"></h2><div id="dChips"></div><div id="dStats"></div><div id="dSkills"></div><div id="dImgs"></div><button id="dClose" onclick="detail.style.display='none'">關閉</button></div></div></div>
 </div>
 <script>
 const $=id=>document.getElementById(id);
@@ -267,14 +298,18 @@ function renderStep(){
  const btn=$('nextBtn');
  if(step===1){guide('第一步：三大將軍3選1，拖熾陽將軍去前邊位','平衡預設：將軍企前；拖去發光嘅前邊位');btn.classList.add('locked');grandIcon.classList.add('pulse');document.querySelector('.grandSlot[data-grand="top"]').classList.add('pulse')}
  if(step===2){guide('第二步：預設6武將已入陣，拖拉換位','固定陣容唔換人；拖發光武將換位');btn.textContent='排陣完成，出戰';btn.classList.remove('locked');btn.classList.add('pulse')}
+ if(step===25){guide('第三步：揀入場天氣——熾陽','熾陽全隊攻擊提升，技能命中疊燃燒；撳發光嘅熾陽');btn.classList.add('locked');btn.textContent='揀天氣'}
  if(step===3){guide('排陣完成！撳「出戰」','入場會180度轉向，敵軍喺左，我方立牌喺右');btn.textContent='出戰';btn.classList.remove('locked');btn.classList.add('pulse')}
 }
 $('nextBtn').onclick=()=>{
  if(step===0){step=1;renderStep();$('nextBtn').textContent='下一步'}
- else if(step===2){step=3;renderStep()}
+ else if(step===2){step=25;renderStep()}
  else if(step===3)startBattle();
  else if(step===4){
-   grandUlt('天火降臨','熾陽將軍大技・全體200%魔法＋燃燒',()=>{damageAll(200);step=5;guide('打得好！Round 1 完成','之後自由排陣，雙擊icon睇技能詳細');$('nextBtn').textContent='自由排陣';$('nextBtn').classList.remove('locked')})}
+   grandUlt('天火降臨','熾陽將軍大技・全體200%魔法＋燃燒',()=>{damageAll(200);
+    setTimeout(()=>startRound(2),1100)})}
+ else if(step===43){startRound(3)}
+ else if(step===53){grandUlt('天火降臨','熾陽將軍大技・全體200%魔法＋燃燒',()=>{damageAll(200);step=5;guide('打得好！三回合教學完成','之後自由排陣，雙擊icon睇技能詳細');$('nextBtn').textContent='自由排陣';$('nextBtn').classList.remove('locked')})}
  else if(step===5){free=true;$('battle').style.display='none';$('hud').style.display='none';$('formation').style.display='grid';$('cards').style.display='flex';$('bottomHint').style.display='none';document.querySelectorAll('#grandRoster .locked,#roster .notPreset').forEach(e=>e.classList.remove('locked','notPreset'));guide('自由排陣已解放','雙擊任何icon睇技能詳細');$('nextBtn').textContent='完成教學'}
  else if(step===6){guide('教學完成','鼠國、鳥國教學接住做');$('nextBtn').textContent='重新教學';step=-1}
  else if(step===-1)location.reload();
@@ -295,6 +330,9 @@ CARDS.forEach(n=>{let d=document.createElement('div');d.className='card';d.textC
  d.onclick=()=>{d.classList.toggle('sel');selCards=[...document.querySelectorAll('.card.sel')].map(x=>x.textContent);
   if(selCards.length>2){d.classList.remove('sel');guide('計策卡只揀2張')}};$('cards').appendChild(d)});
 document.querySelectorAll('.wBtn').forEach(b=>b.onclick=()=>{
+ if(step===25){if(b.dataset.w!=='熾陽')return guide('教學先用熾陽開局','之後自由排陣先試甘霖／月霧');
+  weather='熾陽';document.querySelectorAll('.wBtn').forEach(x=>x.classList.toggle('on',x===b));
+  step=3;renderStep();$('nextBtn').classList.remove('locked');return}
  if(!free)return guide('入場天氣：熾陽','教學跟住流程，之後先自由轉');
  weather=b.dataset.w;document.querySelectorAll('.wBtn').forEach(x=>x.classList.toggle('on',x===b));guide('起始天氣：'+weather)});
 document.querySelectorAll('[data-save]').forEach(b=>{
@@ -414,7 +452,59 @@ function dmg(el,v,cls=''){let d=document.createElement('div');d.className='dmg '
  b.appendChild(d);setTimeout(()=>d.remove(),950)}
 function damageAll(v){document.querySelectorAll('.unit.enemy').forEach((e,i)=>setTimeout(()=>{hitFx(e,'burn',true);
  e.querySelector('.hp i').style.width='0%';setTimeout(()=>e.style.opacity=.3,350)},i*160))}
-$('ultBtn').onclick=()=>{if(step>=4)$('nextBtn').click()};
+$('ultBtn').onclick=()=>{if(step===4||step===53)$('nextBtn').click()};
+
+
+/* ===== full tutorial flow: rounds 1-3, weather, focus ===== */
+function reviveEnemies(){document.querySelectorAll('.unit.enemy').forEach(e=>{e.style.opacity=1;
+ e.querySelector('.hp i').style.width='100%'})}
+function setWeather(w){weather=w;
+ document.querySelectorAll('.wBtn').forEach(x=>x.classList.toggle('on',x.dataset.w===w));
+ document.querySelectorAll('.hudW').forEach(x=>x.classList.toggle('pulse',x.dataset.w===w));
+ const bgName={'熾陽':'bg_sun.txt','甘霖':'bg_rain.txt','月霧':'bg_moon.txt'}[w];
+ asset(bgName).then(bg=>{if(bg)$('app').style.backgroundImage=`url(${bg})`});
+ document.querySelectorAll('.unit:not(.enemy)').forEach((u,i)=>setTimeout(()=>hitFx(u,
+  w==='月霧'?'heal':w==='甘霖'?'water':'burn',false,w!=='月霧'),i*90))}
+function startRound(n){reviveEnemies();$('nextBtn').classList.add('locked');
+ if(n===2)cutin('ROUND 2','守護神柴犬大將軍登場・大技預告！',()=>{
+   step=41;guide('Round 2：守護神大技將至，轉月霧回復','撳發光嘅月霧：全隊治療＋持續回復');autoFight()},ICONS.sunActive);
+ if(n===3)cutin('ROUND 3','忠誠嚎叫！敵軍攻速提升',()=>{
+   step=51;guide('Round 3：敵軍加速，先轉甘霖防守','撳發光嘅甘霖：全場攻擊下降，護盾加倍');autoFight()},ICONS.sunActive)}
+document.querySelectorAll('.hudW').forEach(b=>b.onclick=()=>{
+ const w=b.dataset.w;
+ if(step===41){if(w!=='月霧')return guide('大技將至，先轉月霧回復','撳發光嘅月霧');
+  setWeather(w);step=42;guide('回復完成！撳集火打守護神','集火：全隊優先攻擊指定敵人');return}
+ if(step===51){if(w!=='甘霖')return guide('敵軍加速中，先轉甘霖防守','撳發光嘅甘霖');
+  setWeather(w);step=52;guide('守住啦！嚎叫結束，轉返熾陽輸出','撳發光嘅熾陽，準備大技收尾');return}
+ if(step===52){if(w!=='熾陽')return guide('轉返熾陽先有輸出','撳發光嘅熾陽');
+  setWeather(w);step=53;divine=100;document.querySelector('#divine i').style.width='100%';
+  guide('神力儲滿！放將軍大技收尾','天火降臨：全體200%魔法＋燃燒');
+  $('nextBtn').textContent='放將軍大技';$('nextBtn').classList.remove('locked');return}
+ if(free)setWeather(w)});
+$('focusBtn').onclick=()=>{if(step!==42)return;
+ const e=$('e0');if(e){e.querySelector('.ring').style.borderColor='#ffd34d';hitFx(e,'knock',true);
+  e.querySelector('.hp i').style.width='35%'}
+ step=43;guide('集火成功！Round 2 完成','撳下一步入 Round 3');
+ $('nextBtn').textContent='入 Round 3';$('nextBtn').classList.remove('locked')};
+/* ===== character detail (Dragalia PC layout) ===== */
+const DETAIL_EXTRA={tiger:['好勝','物理・近攻',1100,120,50],lihua:['膽小','物理・近攻',900,85,40],
+calico:['好奇＋火爆','物理・遠攻',950,100,45],cow:['火爆','物理・近攻',1500,95,70],
+orange:['冷靜','物理・近攻',1600,70,85],ragdoll:['懶洋洋','魔法・近攻',1400,50,65],
+hairless:['火爆','魔法・遠攻',850,40,35],white:['冷靜','魔法・遠攻',900,40,40],
+black:['好勝','物理・遠攻',1000,95,50],siamese:['好奇','魔法・近攻',900,60,40],
+brit:['冷靜','魔法・近攻',1450,55,75],maine:['膽小','物理・遠攻',1050,90,50],
+sun:['三大將軍','熾陽',1800,140,70],rain:['三大將軍','甘霖',1900,90,95],moon:['三大將軍','月霧',1700,110,65]};
+function showDetail(g){$('dName').textContent=g.n;
+ const ex=DETAIL_EXTRA[g.id]||['—','—',1000,80,50];
+ $('dChips').innerHTML=`<span>${g.troop}兵種</span><span>${g.aff}適性</span><span>${ex[0]}</span><span>${ex[1]}</span>`;
+ const bar=(label,v,max)=>`<div class="statRow"><span>${label}</span><div class="statBar"><i style="width:${Math.min(100,v/max*100)}%"></i></div><span>${v}</span></div>`;
+ $('dStats').innerHTML=bar('生命',ex[2],2000)+bar('攻擊',ex[3],160)+bar('防禦',ex[4],110);
+ $('dSkills').innerHTML=g.s.split('<br>').map(x=>`<div class="skillCard">${x.replace(/^(技能\d|光環|主動|大技)/,'<b>$1</b>')}</div>`).join('');
+ const stand=ICONS['st_'+g.id]||ICONS['grand_'+g.id]||ICONS[g.id];
+ const dp=$('dPortrait');dp.src=stand;dp.alt=g.n;
+ $('dImgs').innerHTML=['sun','rain','moon'].includes(g.id)?`<figure><img src="${ICONS[g.id+'Active']}"><figcaption>主動技能立繪</figcaption></figure><figure><img src="${ICONS[g.id+'Ult']}"><figcaption>大技立繪</figcaption></figure>`:'';
+ $('detail').style.display='flex'}
+$('dLeft').onclick=()=>{const dp=$('dPortrait');dp.classList.remove('react');void dp.offsetWidth;dp.classList.add('react')};
 
 /* ===== tutorial spotlight lock: full-screen grey, only current target bright ===== */
 let _spotSig='',_spotSet=new Set();
@@ -426,7 +516,14 @@ function spotClickable(){
  if(step===1)return[grandIcon,top].filter(Boolean);
  if(step===2)return[...document.querySelectorAll('#board .cell')].filter(c=>c.querySelector('.icon')).concat($('nextBtn'));
  if(step===3)return $('battle').style.display==='block'?[$('ultBtn')]:[$('nextBtn')];
+ if(step===25)return[...document.querySelectorAll('.wBtn')];
  if(step===4)return[$('ultBtn'),$('nextBtn')];
+ if(step===41)return[$('wMoon')];
+ if(step===42)return[$('focusBtn')];
+ if(step===43)return[$('nextBtn')];
+ if(step===51)return[$('wRain')];
+ if(step===52)return[$('wSun')];
+ if(step===53)return[$('ultBtn'),$('nextBtn')];
  if(step===6||step===-1)return[$('nextBtn')];
  return null;
 }
