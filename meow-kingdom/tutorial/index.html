@@ -410,13 +410,13 @@ function place(id,cell){
  cell.innerHTML='';cell.appendChild(iconEl(g));placed[id]=cell;
  checkFormation()}
 function placeGrand(id,slot){
- if(step<1)return guide('跟住教學一步步嚟');
+ if(!free&&step!==2)return guide('跟住教學一步步嚟','去到將軍步，先拖熾陽將軍入邊位');
  if(id!=='sun'&&!free)return guide('教學先用熾陽將軍','甘霖／月霧之後自由揀');grand=grands.find(x=>x.id===id);
  document.querySelectorAll('.grandSlot .icon').forEach(e=>e.remove());
  document.querySelectorAll('.grandSlot').forEach(sl=>{if(!sl.querySelector('.icon'))sl.innerHTML=grandPos[sl.dataset.grand][2]});
  slot.innerHTML='';slot.appendChild(iconEl(grand));grandPlaced=true;
  let src=document.querySelector(`#grandRoster .icon[data-id="${id}"]`);if(src)src.style.visibility='hidden';
- document.querySelectorAll('.grandSlot').forEach(sl=>sl.classList.remove('pulse'));if(step===1)advance()}
+ document.querySelectorAll('.grandSlot').forEach(sl=>sl.classList.remove('pulse'));if(step===2){step=25;$('npcGuide').classList.remove('boardGuide');['leftPanel','bonds','center','bottomBar'].forEach(id=>{const e=$(id);if(e)e.classList.toggle('tutDim',id!=='bottomBar')});document.querySelectorAll('.tutFocus').forEach(e=>e.classList.remove('tutFocus'));document.querySelectorAll('.wCard').forEach(c=>c.classList.add('tutFocus'));guide('入場天氣三揀一：逐個點三張天氣大卡','睇立繪轉場同持續說明，睇晒三個再揀熾陽開局')}}
 function checkFormation(){renderBonds();
  if(step===2){let b=$('nextBtn');b.textContent='排陣完成，出戰';b.classList.remove('locked');b.classList.add('pulse');guide('預設陣容已排好，可拖拉換位','前排奶牛橘貓布偶，中排三花空位黑貓，後排白貓居中；確認就出戰')}}
 function guide(t,sub=''){ $('guide').innerHTML=t+(sub?`<small>${sub}</small>`:'')}
@@ -1094,8 +1094,8 @@ strip.innerHTML=`<div class="strip"><img alt=""><div class="wTxt"><h2></h2><p></
 const weatherModal=document.createElement('div');weatherModal.id='weatherModal';weatherModal.innerHTML=`<div class="wmCard"><img alt=""><div class="wmBody"><h2></h2><p class="wmTrans"></p><p class="wmPersist"></p><button type="button">關閉／下一步</button></div></div>`;app.appendChild(weatherModal);
 const startBattleBtn=document.createElement('button');startBattleBtn.id='startBattleBtn';startBattleBtn.type='button';startBattleBtn.textContent='⚔ 開戰';$('bottomBar').appendChild(startBattleBtn);
 const mark=document.createElement('div');mark.id='focusMark';mark.textContent='◎';app.appendChild(mark);
-/* preset grand front, no drag teaching */
-step=99;placeGrand('sun',document.querySelector('.grandSlot[data-grand="top"]'));step=0;
+/* tut27: grand NOT preset - player drags sun grand into a side slot */
+grandPlaced=false;step=0;
 $('npcGuide').style.display='none';
 /* weather cover cards + 5 card slots */
 const WIMG={'熾陽':'sunActive','甘霖':'rainActive','月霧':'moonActive'};
@@ -1172,15 +1172,18 @@ startBattleBtn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation
 /* click blank to continue whole flow (window capture beats spotlight block) */
 window.addEventListener('click',e=>{
  if(e.target.closest&&e.target.closest('#detail'))return;
- if(step===0){e.preventDefault();e.stopPropagation();intro.style.display='none';$('npcGuide').style.display='';
+ const _now=Date.now();
+ if((step===0||step===1)&&_now-(window.__stepAt||0)<450){e.preventDefault();e.stopPropagation();return}
+ if(step===0||step===1)window.__stepAt=_now;
+ if(step===0){e.preventDefault();e.stopPropagation();intro.classList.add('mk-gone');intro.style.setProperty('display','none','important');$('npcGuide').style.display='';
   step=1;dimExcept(['center']);focusEl($('board'));
   guide('呢個係9格排陣：前／中／後三排','前排放坦克，中後排放輸出同輔助；預設陣容已排好，唔使換位。點空白繼續');return}
- if(step===1){e.preventDefault();e.stopPropagation();step=2;dimExcept(['center']);
-  document.querySelectorAll('.grandSlot').forEach(focusEl);
-  guide('將軍企9格外圍四邊位：前／後／左／右','今關熾陽將軍企前邊位帶隊。點空白繼續');return}
- if(step===2){e.preventDefault();e.stopPropagation();step=25;$('npcGuide').classList.remove('boardGuide');dimExcept(['bottomBar']);
-  document.querySelectorAll('.wCard').forEach(focusEl);
-  guide('入場天氣三揀一：逐個點三張天氣大卡','睇立繪轉場同持續說明，睇晒三個再揀熾陽開局');return}
+ if(step===1){e.preventDefault();e.stopPropagation();step=2;dimExcept(['leftPanel','center']);
+  document.querySelectorAll('.grandSlot').forEach(focusEl);focusEl($('grandIcon'));
+  guide('將軍企9格外圍四邊位：前／後／左／右','拖左邊發光嘅熾陽將軍，放入任何一個發光邊位');return}
+ if(step===2){if(e.target.closest&&(e.target.closest('.grandSlot')||e.target.closest('#grandIcon')))return;
+  e.preventDefault();e.stopPropagation();
+  guide('未放將軍呀','拖左邊發光嘅熾陽將軍，放入9格外圍任何一個發光邊位');return}
  if(step===3&&$('battle').style.display!=='block'){e.preventDefault();e.stopPropagation();
   dimExcept(['leftPanel','bonds','center','bottomBar']);
   $('formation').classList.add('rotateOut');
@@ -1494,6 +1497,60 @@ if(q==='freeze26'){
  if(intro)intro.style.display='none';
  step=3;startBattle();
 }
+})();
+</script>
+
+<style>
+/* ===== tut27 intro click fix =====
+   Root cause: tut26 "#introOverlay{display:flex!important}" beat the inline
+   intro.style.display='none', so clicks advanced steps 0->1->2->25 behind a
+   never-hiding intro (Lam screenshot 16:35). Class + !important wins. */
+#introOverlay.mk-gone{display:none!important;pointer-events:none!important}
+</style>
+<script>
+/* ===== tut27 sequential step guard ===== */
+(function(){
+ const intro=$('introOverlay'),npc=$('npcGuide');
+ if(!intro)return;
+ let lastAdvance=0,prevStep=(typeof step!=='undefined')?step:0;
+ function introVisible(){return !intro.classList.contains('mk-gone')}
+ function hideIntro(){intro.classList.add('mk-gone');intro.style.setProperty('display','none','important')}
+ /* shot hooks / older code hide via inline style only: honour that */
+ function syncGone(){if(intro.style.display==='none')intro.classList.add('mk-gone')}
+ syncGone();
+ /* while intro is up, nothing underneath may show its guide/callout */
+ function guard(){
+   syncGone();
+   if(introVisible()){
+     if(npc)npc.style.display='none';
+     if(typeof step!=='undefined'&&step!==0){/* desync: reset to intro step */}
+   }
+   if(typeof step!=='undefined'&&step!==prevStep){prevStep=step;lastAdvance=Date.now()}
+ }
+ setInterval(guard,120);guard();
+ /* one click = exactly one step; capture phase runs before spotlight block
+    and before the bubble-phase advance handler, so no click-through */
+ window.addEventListener('click',function(e){
+   if(e.target.closest&&e.target.closest('#detail'))return;
+   const now=Date.now();
+   if(introVisible()){
+     e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+     if(now-lastAdvance<350)return; /* swallow double-click */
+     lastAdvance=now;
+     hideIntro();
+     if(npc)npc.style.display='';
+     step=1;prevStep=1;
+     dimExcept(['center']);focusEl($('board'));
+     guide('呢個係9格排陣：前／中／後三排','前排放坦克，中後排放輸出同輔助；預設陣容已排好，唔使換位。點空白繼續');
+     return;
+   }
+   /* steps 1/2 advance on blank click in the older handler: stop a fast
+      second click from skipping straight to the weather step */
+   if((step===1||step===2)&&now-lastAdvance<450){
+     e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+   }
+ },true);
+ window.__tut27={hideIntro:introVisible,state:function(){return{step:step,introVisible:introVisible(),grandPlaced:grandPlaced,npcDisplay:npc?npc.style.display:null}}};
 })();
 </script>
 </body></html>
