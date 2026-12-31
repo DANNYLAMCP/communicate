@@ -261,6 +261,15 @@ body.hitstop #battle *,body.hitstop #app{animation-play-state:paused!important}
 @keyframes lunge{16%{transform:translateX(calc(-50% + 2.6cqw)) scale(1.16,.84)}44%{transform:translateX(calc(-50% - 12.5cqw)) scale(.9,1.14)}60%{transform:translateX(calc(-50% - 12cqw)) scale(1.05,.94)}100%{transform:translateX(-50%)}}
 .elunge .body{animation:elunge .6s cubic-bezier(.2,.9,.3,1)}
 @keyframes elunge{16%{transform:translateX(calc(-50% - 2.6cqw)) scale(1.16,.84)}44%{transform:translateX(calc(-50% + 12.5cqw)) scale(.9,1.14)}60%{transform:translateX(calc(-50% + 12cqw)) scale(1.05,.94)}100%{transform:translateX(-50%)}}
+
+/* standee polish: thick white outline, rotating foot array, ground shadow, larger scale */
+.unit img.standee{height:21cqh;filter:drop-shadow(3.5px 0 #fff) drop-shadow(-3.5px 0 #fff) drop-shadow(0 3.5px #fff) drop-shadow(0 -3.5px #fff) drop-shadow(2.5px 2.5px #fff) drop-shadow(-2.5px 2.5px #fff) drop-shadow(0 10px 8px rgba(62,38,18,.5))}
+.unit.back img.standee{height:19.4cqh}
+.unit .head{bottom:22cqh}.unit.back .head{bottom:20.4cqh}
+.unit .shadow{width:12cqh;height:3.6cqh;bottom:-1.2cqh;background:radial-gradient(ellipse,rgba(40,24,8,.55),transparent 68%)}
+.unit .ring{width:15.5cqh;height:15.5cqh;bottom:-1.7cqh;border:.6cqh dashed #ffb03a;outline:.3cqh solid rgba(255,211,77,.55);outline-offset:.7cqh;animation:ringSpin 7s linear infinite}
+.unit.enemy .ring{border-color:#ff7a5c;outline-color:rgba(255,122,92,.5)}
+@keyframes ringSpin{0%{transform:translateX(-50%) scaleY(.32) rotate(0);opacity:.95}50%{opacity:.65}100%{transform:translateX(-50%) scaleY(.32) rotate(360deg);opacity:.95}}
 </style></head><body><div id="app">
 <section id="formation">
  <div id="main">
