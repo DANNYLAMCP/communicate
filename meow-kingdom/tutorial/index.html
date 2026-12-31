@@ -1,6 +1,8 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>喵之王朝 新手教學</title>
 <style>
-*{box-sizing:border-box;font-family:"PingFang HK","Microsoft JhengHei",sans-serif}
+@import url('https://fonts.googleapis.com/css2?family=Huninn&family=Zen+Maru+Gothic:wght@700;900&display=swap');
+*{box-sizing:border-box;font-family:"Huninn","Zen Maru Gothic","PingFang HK","Microsoft JhengHei",ui-rounded,sans-serif}
+button,input,select,textarea{font-family:inherit}
 body{margin:0;background:#241708;color:#3b2619;overflow:hidden;height:100dvh;display:flex;align-items:center;justify-content:center}
 #app{position:relative;width:min(100vw,177.78dvh);aspect-ratio:16/9;max-height:100dvh;background-size:cover;background-position:center;overflow:hidden;container-type:size;box-shadow:0 0 60px #000c}
 .panel{background:linear-gradient(180deg,#faf1de,#ebd8b7);border:2px solid #5c3d2e;border-radius:12px;box-shadow:0 4px 12px rgba(62,38,18,.22),inset 0 1px 0 #fff9}
@@ -141,6 +143,12 @@ body.shake #app{animation:shk .26s}
 #grandSlide img{position:absolute;left:68%;top:52%;height:71cqh;transform:translate(-50%,-50%);filter:drop-shadow(3px 0 #fff) drop-shadow(-3px 0 #fff) drop-shadow(0 3px #fff) drop-shadow(0 -3px #fff) drop-shadow(0 18px 24px rgba(0,0,0,.5))}
 #grandSlide .ultName{position:absolute;top:12.5%;left:50%;transform:translateX(-50%) skewX(-8deg);padding:1cqh 4cqw;background:linear-gradient(90deg,#7a2410,#b9382c,#7a2410);border:3px solid #ffd34d;border-radius:12px;color:#fff6df;font-size:4.6cqh;font-weight:1000;text-shadow:0 3px 0 #4a2414,0 0 2.2cqh #ff8a00;white-space:nowrap}
 #grandSlide .ultSub{position:absolute;top:calc(12.5% + 8.6cqh);left:50%;transform:translateX(-50%);color:#fff6df;font-weight:800;font-size:1.9cqh;text-shadow:0 2px 4px #000}
+
+/* tutorial spotlight: full-screen grey dim, only current target bright */
+#spotDim{position:absolute;inset:0;z-index:150;pointer-events:none;display:none}
+#spotDim i{position:absolute;display:block;background:rgba(38,38,44,.58);backdrop-filter:grayscale(.9) brightness(.62);-webkit-backdrop-filter:grayscale(.9) brightness(.62)}
+.spotTarget{outline:3px solid #ffd34d!important;outline-offset:2px;box-shadow:0 0 0 6px rgba(255,211,77,.35),0 0 26px 8px rgba(255,190,60,.75)!important;filter:none!important;opacity:1!important;animation:spotPulse 1s ease-in-out infinite}
+@keyframes spotPulse{50%{box-shadow:0 0 0 10px rgba(255,211,77,.18),0 0 38px 14px rgba(255,190,60,.95)}}
 @media(max-width:760px){#main{grid-template-columns:31% minmax(0,1fr)}#bonds{display:none}#board{width:min(66cqh,62cqw)}}
 </style></head><body><div id="app">
 <section id="formation">
@@ -173,6 +181,7 @@ body.shake #app{animation:shk .26s}
 <button id="weatherBtn">轉天氣</button><button id="ultBtn">將軍大技</button><button id="focusBtn">集火</button></div>
 <div id="cutin"><img id="cutImg" alt=""><div class="banner panel"><h1 id="cutTitle">ROUND 1</h1><p id="cutSub"></p></div></div>
 <div id="grandSlide"><div class="beam"></div><div class="ultName" id="ultName">天火降臨</div><div class="ultSub" id="ultSub"></div><img id="grandImg" alt="熾陽將軍"></div>
+<div id="spotDim"></div>
 <div id="detail"><div class="panel"><h2 id="dName"></h2><div id="dImgs"></div><p id="dBody"></p><button onclick="detail.style.display='none'">關閉</button></div></div>
 </div>
 <script>
@@ -256,8 +265,8 @@ function lockAll(lock){document.querySelectorAll('#hud button,.wBtn').forEach(b=
 function advance(){step++;renderStep()}
 function renderStep(){
  const btn=$('nextBtn');
- if(step===1){guide('第一步：三大將軍3選1，拖熾陽將軍去前邊位','平衡預設：將軍企前；雙擊可睇其他將軍');btn.classList.add('locked');grandIcon.classList.add('pulse');document.querySelector('.grandSlot[data-grand="top"]').classList.add('pulse')}
- if(step===2){guide('第二步：預設6武將已入陣，拖拉換位','固定陣容唔換人；雙擊icon睇技能');btn.textContent='排陣完成，出戰';btn.classList.remove('locked');btn.classList.add('pulse')}
+ if(step===1){guide('第一步：三大將軍3選1，拖熾陽將軍去前邊位','平衡預設：將軍企前；拖去發光嘅前邊位');btn.classList.add('locked');grandIcon.classList.add('pulse');document.querySelector('.grandSlot[data-grand="top"]').classList.add('pulse')}
+ if(step===2){guide('第二步：預設6武將已入陣，拖拉換位','固定陣容唔換人；拖發光武將換位');btn.textContent='排陣完成，出戰';btn.classList.remove('locked');btn.classList.add('pulse')}
  if(step===3){guide('排陣完成！撳「出戰」','入場會180度轉向，敵軍喺左，我方立牌喺右');btn.textContent='出戰';btn.classList.remove('locked');btn.classList.add('pulse')}
 }
 $('nextBtn').onclick=()=>{
@@ -406,6 +415,71 @@ function dmg(el,v,cls=''){let d=document.createElement('div');d.className='dmg '
 function damageAll(v){document.querySelectorAll('.unit.enemy').forEach((e,i)=>setTimeout(()=>{hitFx(e,'burn',true);
  e.querySelector('.hp i').style.width='0%';setTimeout(()=>e.style.opacity=.3,350)},i*160))}
 $('ultBtn').onclick=()=>{if(step>=4)$('nextBtn').click()};
+
+/* ===== tutorial spotlight lock: full-screen grey, only current target bright ===== */
+let _spotSig='',_spotSet=new Set();
+function spotClickable(){
+ if(free||step===5)return null;
+ if($('cutin').style.display==='flex'||$('grandSlide').style.display==='block')return null;
+ const top=document.querySelector('.grandSlot[data-grand="top"]');
+ if(step===0)return[$('nextBtn')];
+ if(step===1)return[grandIcon,top].filter(Boolean);
+ if(step===2)return[...document.querySelectorAll('#board .cell')].filter(c=>c.querySelector('.icon')).concat($('nextBtn'));
+ if(step===3)return $('battle').style.display==='block'?[$('ultBtn')]:[$('nextBtn')];
+ if(step===4)return[$('ultBtn'),$('nextBtn')];
+ if(step===6||step===-1)return[$('nextBtn')];
+ return null;
+}
+function spotGuideEl(){
+ if($('battle').style.display==='block')return document.querySelector('#battleBanner .panel');
+ return $('topbar');
+}
+function updateSpotlight(){
+ const dim=$('spotDim'),targets=spotClickable();
+ if(!targets||!targets.length){dim.style.display='none';
+  document.querySelectorAll('.spotTarget').forEach(e=>e.classList.remove('spotTarget'));_spotSet=new Set();_spotSig='';return}
+ const app=$('app').getBoundingClientRect(),pad=7;
+ const holes=[];
+ const addHole=(el,glow)=>{if(!el)return;const r=el.getBoundingClientRect();
+  if(r.width<2||r.height<2)return;
+  holes.push({x:Math.max(0,r.left-app.left-pad),y:Math.max(0,r.top-app.top-pad),
+   w:Math.min(app.width,r.right-app.left+pad)-Math.max(0,r.left-app.left-pad),
+   h:Math.min(app.height,r.bottom-app.top+pad)-Math.max(0,r.top-app.top-pad),glow})};
+ addHole(spotGuideEl(),false);targets.forEach(el=>addHole(el,true));
+ /* rect subtraction: grey panels everywhere except holes */
+ let panels=[{x:0,y:0,w:app.width,h:app.height}];
+ for(const hole of holes){const out=[];
+  for(const q of panels){
+   const ix=Math.max(q.x,hole.x),iy=Math.max(q.y,hole.y),
+         ix2=Math.min(q.x+q.w,hole.x+hole.w),iy2=Math.min(q.y+q.h,hole.y+hole.h);
+   if(ix>=ix2||iy>=iy2){out.push(q);continue}
+   if(iy>q.y)out.push({x:q.x,y:q.y,w:q.w,h:iy-q.y});
+   if(iy2<q.y+q.h)out.push({x:q.x,y:iy2,w:q.w,h:q.y+q.h-iy2});
+   if(ix>q.x)out.push({x:q.x,y:iy,w:ix-q.x,h:iy2-iy});
+   if(ix2<q.x+q.w)out.push({x:ix2,y:iy,w:q.x+q.w-ix2,h:iy2-iy});
+  }panels=out}
+ const sig=panels.map(q=>[q.x,q.y,q.w,q.h].map(v=>Math.round(v)).join(',')).join('|');
+ if(sig!==_spotSig){_spotSig=sig;dim.innerHTML=panels.map(q=>
+  `<i style="left:${q.x}px;top:${q.y}px;width:${q.w}px;height:${q.h}px"></i>`).join('')}
+ dim.style.display='block';
+ const set=new Set(targets);
+ if(set.size!==_spotSet.size||[...set].some(e=>!_spotSet.has(e))){
+  document.querySelectorAll('.spotTarget').forEach(e=>e.classList.remove('spotTarget'));
+  targets.forEach(e=>e.classList.add('spotTarget'));_spotSet=set}
+}
+/* hard lock: block every interaction except current spotlight target */
+function spotBlock(e){
+ const targets=spotClickable();if(!targets)return;
+ if(e.type==='dblclick'){e.preventDefault();e.stopPropagation();return}
+ const ok=targets.some(el=>el===e.target||el.contains(e.target));
+ if(!ok){e.preventDefault();e.stopPropagation()}
+}
+['click','dblclick','dragstart','change','contextmenu','touchstart'].forEach(t=>
+ document.addEventListener(t,spotBlock,true));
+document.addEventListener('wheel',e=>{if(spotClickable())e.preventDefault()},{capture:true,passive:false});
+window.addEventListener('resize',updateSpotlight);
+setInterval(updateSpotlight,250);
+updateSpotlight();
 lockAll(true);
 /* screenshot hooks for review: ?shot=formation|battle|attack */
 const shot=new URLSearchParams(location.search).get('shot');
