@@ -1270,7 +1270,7 @@ if(q==='board'){intro.style.display='none';$('npcGuide').style.display='';$('npc
  guide('呢個係9格排陣：前／中／後三排','前排放坦克，中後排放輸出同輔助；預設陣容已排好，唔使換位。點空白繼續')}
 if(q==='wmodal'){intro.style.display='none';$('npcGuide').style.display='';step=25;dimExcept(['bottomBar']);showWeatherModal('熾陽')}
 if(q==='ready'){intro.style.display='none';$('npcGuide').style.display='';step=3;viewedWeathers=new Set(['熾陽','甘霖','月霧']);document.querySelectorAll('.wCard').forEach(c=>c.classList.toggle('weatherLocked',c.dataset.w!=='熾陽'));dimExcept(['center','bottomBar']);startBattleBtn.classList.add('ready');guide('揀好熾陽開局！撳右下「開戰」','入場會保留排陣向右轉180度，唔黑屏')}
-if(q==='round'){intro.style.display='none';step=3;startBattle()}
+if(q==='round'||q==='hud'){intro.style.display='none'}
 })();
 </script>
 </body></html>
