@@ -724,9 +724,9 @@ const WALK_TIGER="data:image/webp;base64,UklGRlodAQBXRUJQVlA4WAoAAAAQAAAA/wUA/wA
 const CV={cv:null,ctx:null,ents:[],parts:[],slashes:[],nums:[],clouds:[],t:0,last:0,hitstop:0,shake:0,flash:0,paused:false,raf:0,bgImg:null,bgImgs:{},weather:'熾陽',auraWeather:'熾陽',trans:null,banner:null,ambient:[]};
 /* Gemini weather transition spec (gemini-weather-transition.md) */
 const WEATHER_FX={
- '熾陽':{dur:.45,sweep:'rgba(255,138,43,.35)',aura:'#ff7b1c',aura2:'#fff1a8',banner:'轉入熾陽：火攻加成・燃燒強化',icon:'☀'},
- '甘霖':{dur:.45,sweep:'rgba(56,163,255,.32)',aura:'#38a3ff',aura2:'#d9f4ff',banner:'轉入甘霖：護盾加倍・淨化燃燒',icon:'🌧'},
- '月霧':{dur:.50,sweep:'rgba(181,156,255,.32)',aura:'#b59cff',aura2:'#f2ecff',banner:'轉入月霧：持續回血・神力加速',icon:'🌙'}};
+ '熾陽':{dur:.45,sweep:'rgba(255,138,43,.35)',aura:'#ff7b1c',aura2:'#fff1a8',banner:'熾陽轉場效果：全隊攻擊+10%，持續8秒',icon:'☀'},
+ '甘霖':{dur:.45,sweep:'rgba(56,163,255,.32)',aura:'#38a3ff',aura2:'#d9f4ff',banner:'甘霖轉場效果：即時淨化全場燃燒',icon:'🌧'},
+ '月霧':{dur:.50,sweep:'rgba(181,156,255,.32)',aura:'#b59cff',aura2:'#f2ecff',banner:'月霧轉場效果：全隊即時回復＿%（待定）',icon:'🌙'}};
 function drawCover(c,img,alpha){if(!img||!img.complete||!img.naturalWidth)return;const sc=Math.max(1920/img.naturalWidth,1080/img.naturalHeight),w=img.naturalWidth*sc,h=img.naturalHeight*sc;c.save();c.globalAlpha=alpha;c.drawImage(img,(1920-w)/2,(1080-h)/2,w,h);c.restore()}
 function spawnAmbient(w){CV.ambient=[];const n=w==='甘霖'?150:w==='月霧'?70:90;
  for(let i=0;i<n;i++)CV.ambient.push({x:Math.random()*1920,y:Math.random()*1080,r:w==='月霧'?30+Math.random()*90:1.5+Math.random()*3.5,
@@ -1066,12 +1066,13 @@ let seenW=new Set(),stripTimer=0;
 function showStrip(w){
  const img=strip.querySelector('img');img.src=ICONS[WIMG[w]]||'';
  strip.querySelector('h2').textContent=w;
- strip.querySelector('p').textContent='持續效果說明：文案待 Lam 定版';
+ const WTEXT={'熾陽':'轉場效果：全隊攻擊+10%，持續8秒<br>持續效果：全隊攻擊+20%・火傷×1.35・燃燒×1.2・熾陽適性技能命中疊1層燃燒（上限3層）','甘霖':'轉場效果：即時淨化全場燃燒<br>持續效果：護盾×2・全場攻擊-20%','月霧':'轉場效果：全隊即時回復＿%（待定）<br>持續效果：每5秒回復＿%（待定）・回復×1.35・月霧適性治療+20%／魔攻+20%／神力+2/秒（只計一名）'};
+ strip.querySelector('p').innerHTML=WTEXT[w]||'';
  const grad={'熾陽':'linear-gradient(90deg,rgba(122,36,16,.92),rgba(255,138,43,.55),transparent)','甘霖':'linear-gradient(90deg,rgba(13,74,122,.92),rgba(56,163,255,.55),transparent)','月霧':'linear-gradient(90deg,rgba(45,32,92,.94),rgba(181,156,255,.55),transparent)'}[w];
  strip.querySelector('.strip').style.background=grad;
  strip.style.display='block';strip.classList.remove('hide');void strip.offsetWidth;strip.classList.add('show');
  clearTimeout(stripTimer);stripTimer=setTimeout(()=>{strip.classList.remove('show');strip.classList.add('hide');
-  setTimeout(()=>{strip.style.display='none';strip.classList.remove('hide')},920)},2400);
+  setTimeout(()=>{strip.style.display='none';strip.classList.remove('hide')},920)},3600);
 }
 /* weather switch: portrait strip, no square mask/banner */
 const prevSetWeather=setWeather;
