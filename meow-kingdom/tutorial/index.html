@@ -3064,4 +3064,27 @@ window.__tut37={state:()=>{
 }};
 })();
 </script>
+
+<style>
+/* ===== tut38 Lam 22:52: Moon NPC/dialogue moved DOWN, clear of sun general + tooltip ===== */
+#npcGuide.tut37npc,#npcGuide.tut37npc.boardGuide,#npcGuide.tut37npc.mk-grand-compact,#npcGuide.tut37npc.battle{
+ top:38cqh!important}
+#iconTip{z-index:900!important}
+</style>
+<script>
+/* tut38 screenshot hook + state */
+(function(){
+ const shot=new URLSearchParams(location.search).get('shot');
+ if(shot==='tut38board'){
+  const intro=$('introOverlay');if(intro)intro.style.display='none';
+  const npc=$('npcGuide');if(npc){npc.style.display='';npc.classList.add('tut37npc')}
+  step=2;guide('未放將軍呀','拖左邊發光嘅熾陽將軍，放入9格外圍任何一個發光邊位');
+ }
+ window.__tut38={state:()=>{const n=$('npcGuide');const r=n?n.getBoundingClientRect():null;
+  const sun=document.querySelector('#grandRoster .icon:first-child');
+  const sr=sun?sun.getBoundingClientRect():null;
+  return{step,npcTop:r?Math.round(r.top):null,npcBottom:r?Math.round(r.bottom):null,
+   sunBottom:sr?Math.round(sr.bottom):null,clearOfSun:!!(r&&sr&&r.top>sr.bottom)}}};
+})();
+</script>
 </body></html>
