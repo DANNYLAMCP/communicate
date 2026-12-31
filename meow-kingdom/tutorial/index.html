@@ -2875,4 +2875,193 @@ window.__tut36tiger={state:()=>({seq:(tigerEnt()||{}).tigerSeq||0,
  force:()=>window.__forceTiger&&window.__forceTiger()};
 })();
 </script>
+
+<style>
+/* ===== tut37 Lam 22:21 ===== */
+/* lag: full-screen backdrop-filter grayscale was the main jank */
+*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#app{animation:none!important}
+#nextBtn,#introStartBtn{will-change:transform;contain:layout style;touch-action:manipulation}
+#nextBtn.pulse{animation:none!important;box-shadow:0 0 0 6px rgba(255,211,77,.75),0 0 38px rgba(255,150,40,.95)!important}
+/* Moon NPC: ONE unified position (below sun general, left), bigger text+image, every state */
+#npcGuide.tut37npc,#npcGuide.tut37npc.boardGuide,#npcGuide.tut37npc.mk-grand-compact,#npcGuide.tut37npc.battle{
+ left:.8cqw!important;right:auto!important;top:17.5cqh!important;bottom:auto!important;transform:none!important;
+ width:min(640px,40cqw)!important;max-width:min(640px,40cqw)!important;flex-direction:row!important;
+ align-items:flex-end!important;gap:.7cqw!important;animation:none!important;z-index:320!important}
+#npcGuide.tut37npc #npcImg{width:auto!important;height:30cqh!important;max-height:30cqh!important;max-width:36%!important;object-fit:contain!important;object-position:50% 100%!important;flex:none!important}
+#npcGuide.tut37npc #npcBubble{flex:1!important;width:auto!important;padding:2.2cqh 1.7cqw!important;border-radius:26px!important}
+#npcGuide.tut37npc #guide{font-size:3.3cqh!important;line-height:1.45!important}
+#npcGuide.tut37npc #guide small{font-size:2.4cqh!important;line-height:1.5!important}
+#npcGuide.tut37npc #npcName{font-size:2cqh!important}
+/* sun general keeps its colour while choosing */
+#grandRoster .icon:first-child,#grandRoster .icon:first-child img,.tut32Target img{
+ filter:none!important;opacity:1!important}
+#grandRoster .icon:first-child{box-shadow:0 0 0 4px #ffd34d,0 0 34px rgba(255,150,40,.95)!important}
+/* ROUND only */
+#bsWeather,#bsGoal{display:none!important}
+#cutin.tut37round #cutImg{display:none!important}
+#cutin.tut37round #cutSub{display:none!important}
+/* battle stays bright until divine 50 freeze */
+body.tut37live #tut32Dim,body.tut37live #spotDim{display:none!important}
+body.tut37live #battle{filter:none!important}
+#grandUltBtn.tut37ready{box-shadow:0 0 0 6px rgba(255,211,77,.8),0 0 46px rgba(255,150,40,1)!important}
+</style>
+<script>
+/* ===== tut37: NPC unified below sun + bigger; sun colour kept; start lag;
+   ROUND only; battle bright until divine50 freeze->ult; back row attacks;
+   strict separation; video rhythm hitstop/projectiles ===== */
+(function(){
+const npc=$('npcGuide');
+/* ROUND cut-in: title only */
+const prevCutin37=cutin;
+cutin=function(t,sub,cb,img){
+ if(/^ROUND\s*\d+$/.test(String(t).trim())){
+  const c=$('cutin');if(c)c.classList.add('tut37round');
+  return prevCutin37(t,'',cb,'');
+ }
+ const c=$('cutin');if(c)c.classList.remove('tut37round');
+ return prevCutin37(t,sub,cb,img);
+};
+/* back row really attacks: effective range covers clash distance + projectiles */
+const prevCvUpdate37=cvUpdate;
+let hitstopUntil=0;
+cvUpdate=function(dt){
+ if(performance.now()<hitstopUntil)dt*=.12; /* 60ms hitstop, video rhythm */
+ for(const e of CV.ents){
+  if(e.range>1&&!e.grand)e.range=e.enemy?7.5:8.5;
+  if(e.grand){e.range=1.6;e.speed=2.6} /* tut37 grand walks in + normal attacks */
+ }
+ prevCvUpdate37(dt);
+ strictSeparate();
+};
+const prevCvHit37=cvHit;
+cvHit=function(target,type,crit){
+ hitstopUntil=performance.now()+(crit?70:55);
+ return prevCvHit37(target,type,crit);
+};
+/* ranged projectile tracers so back-row attacks are visible */
+const prevCvDraw37=cvDraw;
+cvDraw=function(){
+ prevCvDraw37();
+ const c=CV.ctx;if(!c)return;
+ c.save();c.globalCompositeOperation='lighter';c.lineCap='round';
+ for(const e of CV.ents){
+  if(e.state!=='attack'||e.range<=1||!e.target||e.target.hp<=0)continue;
+  const k=Math.min(1,Math.max(0,(e.st-.10)/.16));
+  if(k<=0)continue;
+  const sx=e.x,sy=e.y-70,tx=e.target.x,ty=e.target.y-70;
+  const x=sx+(tx-sx)*k,y=sy+(ty-sy)*k-Math.sin(k*Math.PI)*46;
+  const col=e.pid==='black'?'#ffd34d':e.pid==='white'?'#b9a7ff':e.pid==='calico'?'#7ee2a8':'#ffb03a';
+  c.strokeStyle=col;c.globalAlpha=.55;c.lineWidth=7;
+  c.beginPath();c.moveTo(sx+(tx-sx)*Math.max(0,k-.18),sy+(ty-sy)*Math.max(0,k-.18)-Math.sin(Math.max(0,k-.18)*Math.PI)*46);
+  c.lineTo(x,y);c.stroke();
+  c.globalAlpha=1;c.fillStyle=col;c.beginPath();c.arc(x,y,e.pid==='black'?17:11,0,Math.PI*2);c.fill();
+  c.fillStyle='#fff8e2';c.beginPath();c.arc(x,y,5,0,Math.PI*2);c.fill();
+ }
+ c.restore();
+};
+/* strict separation: never same cell (lunge keeps .9 grid, others 1.7) */
+function strictSeparate(){
+ if(typeof CV==='undefined'||!CV.ents)return;
+ const ents=CV.ents.filter(e=>e.hp>0);
+ for(let iter=0;iter<3;iter++){
+  for(let i=0;i<ents.length;i++)for(let j=i+1;j<ents.length;j++){
+   const a=ents[i],b=ents[j];
+   const lunging=(a.state==='attack'&&a.target===b)||(b.state==='attack'&&b.target===a);
+   const minD=lunging?.9:1.7;
+   let dx=b.gx-a.gx,dy=(b.gy-a.gy)*1.35;
+   let d=Math.hypot(dx,dy);
+   if(d>=minD)continue;
+   if(d<.001){dx=(i%2?1:-1)*.05;dy=.05;d=Math.hypot(dx,dy)}
+   const push=(minD-d)/2,ux=dx/d,uy=dy/d;
+   a.gx-=ux*push;a.gy-=uy*push/1.35;
+   b.gx+=ux*push;b.gy+=uy*push/1.35;
+   for(const e of[a,b]){
+    e.gx=Math.max(.4,Math.min(28.6,e.gx));
+    e.gy=Math.max(.4,Math.min(18.6,e.gy));
+    const p=grid45(e.gx,e.gy);e.x=p.x;e.y=p.y;e.homeY=p.y;
+   }
+  }
+ }
+}
+window.__strictSeparate37=strictSeparate;
+/* start buttons: pointerdown fires immediately, no double */
+let startFiredAt=0;
+document.addEventListener('pointerdown',e=>{
+ const b=e.target.closest&&e.target.closest('#nextBtn,#introStartBtn');
+ if(!b)return;
+ const now=performance.now();
+ if(now-startFiredAt<700){e.preventDefault();e.stopPropagation();return}
+ startFiredAt=now;
+ b.click();
+ e.preventDefault();e.stopPropagation();
+},true);
+/* battle bright: auto-begin (no grey divine freeze), freeze only at divine 50 */
+let ultPrompted=false,autoBegan=false;
+setInterval(()=>{
+ if(npc&&step>=1)npc.classList.add('tut37npc');
+ const battleOn=$('battle')&&$('battle').style.display==='block';
+ const flow=window.BattleIntroFlow;
+ if(battleOn&&flow&&flow.isIntroFreeze&&!autoBegan){
+  autoBegan=true;
+  const b=$('introStartBtn');
+  document.body.classList.add('tut37live');
+  if(b)b.click();
+  guide('戰鬥開始！儲神力放天火降臨','睇住打，神力儲到50會定格提你撳大技');
+ }
+ if(battleOn&&(step===35||step===4)&&!ultPrompted)document.body.classList.add('tut37live');
+ if(battleOn&&!ultPrompted&&(step===35||step===4)&&divine>=50){
+  ultPrompted=true;step=4;
+  document.body.classList.remove('tut37live');
+  CV.paused=true;CV.combatActive=false;
+  const u=$('grandUltBtn');if(u)u.classList.add('tut37ready','ready','pulse');
+  guide('神力夠50啦！撳「天火降臨」','定格等你，撳右邊將軍大技');
+ }
+},90);
+document.addEventListener('click',e=>{
+ if(e.target.closest&&e.target.closest('#grandUltBtn')&&ultPrompted){
+  CV.paused=false;CV.last=performance.now();
+  const u=$('grandUltBtn');if(u)u.classList.remove('tut37ready');
+ }
+},true);
+/* screenshot hooks */
+const shot=new URLSearchParams(location.search).get('shot');
+if(shot&&shot.startsWith('tut37')){
+ const intro=$('introOverlay');if(intro)intro.style.display='none';
+ if(npc){npc.style.display='';npc.classList.add('tut37npc')}
+ if(shot==='tut37board'){
+  step=2;guide('將軍企9格外圍四邊位：前／後／左／右','拖左邊發光嘅熾陽將軍，放入任何一個發光邊位');
+ }else{
+  step=3;
+  try{placeGrand('sun',document.querySelector('.grandSlot[data-grand="top"]'))}catch(_){}
+  step=3;startBattle().then(()=>setTimeout(()=>{
+   const ct=$('cutin');if(ct)ct.style.display='none';
+   const gs=$('grandSlide');if(gs)gs.style.display='none';
+   $('hud').style.display='grid';$('battleStatus').style.display='flex';
+   if(window.BattleIntroFlow){BattleIntroFlow.isIntroFreeze=false;BattleIntroFlow.started=true}
+   CV.paused=false;CV.combatActive=true;step=35;setDivine(shot==='tut37ultfreeze'?50:32);
+   document.body.classList.add('tut37live');
+   CV.ents.forEach(en=>{en.state='idle';en.gx=en.homeGx;en.gy=en.homeGy;
+    const p=grid45(en.gx,en.gy);en.x=p.x;en.y=p.y;en.homeY=p.y});
+   strictSeparate();
+   /* back row mid-attack for screenshot */
+   const back=CV.ents.find(e=>e.pid==='black'),foe=CV.ents.find(e=>e.enemy);
+   if(back&&foe){back.state='attack';back.st=.19;back.target=foe;back.range=8.5;
+    back.atkFromGx=back.gx;back.atkFromGy=back.gy;back.atkToGx=back.gx;back.atkToGy=back.gy}
+   guide(shot==='tut37ultfreeze'?'神力夠50啦！撳「天火降臨」':'戰鬥開始！儲神力放天火降臨',
+         shot==='tut37ultfreeze'?'定格等你，撳右邊將軍大技':'睇住打，神力儲到50會定格提你撳大技');
+   if(typeof cvDraw==='function')cvDraw();
+  },900));
+ }
+}
+window.__tut37={state:()=>{
+ const ents=CV.ents.filter(e=>e.hp>0);let minD=99;
+ for(let i=0;i<ents.length;i++)for(let j=i+1;j<ents.length;j++)
+  minD=Math.min(minD,Math.hypot(ents[j].gx-ents[i].gx,(ents[j].gy-ents[i].gy)*1.35));
+ return{step,divine,ultPrompted,autoBegan,minPairDist:+minD.toFixed(2),
+  npcClass:npc?npc.className:'',roundLabel:($('bsRound')||{}).textContent,
+  back:ents.filter(e=>!e.enemy&&e.range>1).map(e=>({pid:e.pid,range:e.range,state:e.state}))};
+}};
+})();
+</script>
 </body></html>
