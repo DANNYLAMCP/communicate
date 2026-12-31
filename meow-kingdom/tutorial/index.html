@@ -3164,4 +3164,75 @@ window.__tut39={state:()=>{const g=$('grandIcon'),lp=$('leftPanel');
   npcBattle:$('npcGuide').classList.contains('battle')})};
 })();
 </script>
+
+<style>
+/* tut42: ROUND 1 -> sun grand portrait banner (出征) -> sun weather banner + effects */
+#cutin.tut42weather .banner{width:min(74cqw,1180px)!important}
+#cutin.tut42weather #cutSub{font-size:2.15cqh!important;line-height:1.55!important;white-space:normal!important}
+#grandSlide.tut42march #ultName{letter-spacing:.18em}
+</style>
+<script>
+/* ===== tut42 Lam 23:07: after ROUND 1 banner, sun grand portrait banner
+   with 出征 wording first, THEN sun weather banner image with effect text.
+   Old flow was weather -> grand; intercept the weather cut-in to show the
+   grand march banner before it, and swallow the duplicate grand step. ===== */
+(function(){
+ const seq=[];let marchShown=false,skipGrand=false;
+ const W=()=> (window.__WEATHER_CONFIG||{})['熾陽']||{};
+ function weatherSub(){
+  const c=W();
+  const tr=c.transition||'轉場效果：全隊攻擊+10%，持續8秒';
+  const pe=c.persistent||'持續效果：全隊攻擊+15%・燃燒傷害+20%・熾陽適性武將技能命中疊加1層燃燒';
+  return '初始天氣・'+tr+'／'+pe;
+ }
+ /* swallow the old grandStep grandUlt (it would repeat the grand banner);
+    its callback is freezeStep, so battle intro continues unchanged */
+ const prevGrandUlt42=grandUlt;
+ grandUlt=function(name,sub,cb){
+  if(skipGrand&&name==='熾陽將軍'){skipGrand=false;seq.push('skip-duplicate-grand');cb&&cb();return}
+  return prevGrandUlt42(name,sub,cb);
+ };
+ function marchBanner(done){
+  seq.push('grand-march');
+  const gs=$('grandSlide');if(gs)gs.classList.add('tut42march');
+  prevGrandUlt42('熾陽將軍・出征','帶隊將軍出征・全隊攻擊+15%・熾陽再加10%',()=>{
+   if(gs)gs.classList.remove('tut42march');done&&done();
+  });
+  /* grand portrait (烈焰衝鋒立繪), not the square icon */
+  if(typeof ICONS!=='undefined'&&ICONS.sunActive)$('grandImg').src=ICONS.sunActive;
+ }
+ const prevCutin42=cutin;
+ cutin=function(t,sub,cb,img){
+  const isSunWeather=(t==='熾陽')||(sub&&sub.indexOf('初始天氣')>=0);
+  if(isSunWeather&&!marchShown){
+   marchShown=true;skipGrand=true;
+   marchBanner(()=>{
+    seq.push('sun-weather');
+    const c=$('cutin');if(c)c.classList.add('tut42weather');
+    prevCutin42('熾陽',weatherSub(),()=>{
+     if(c)c.classList.remove('tut42weather');cb&&cb();
+    },(window.__WEATHER_BIG||{})['熾陽']||img);
+   });
+   return;
+  }
+  if(/^ROUND\s*\d+$/.test(String(t).trim()))seq.push(String(t).trim());
+  return prevCutin42(t,sub,cb,img);
+ };
+ /* screenshot hooks: ?shot=tut42grand | tut42weather */
+ const shot=new URLSearchParams(location.search).get('shot');
+ if(shot==='tut42grand'||shot==='tut42weather'){
+  const intro=$('introOverlay');if(intro)intro.style.display='none';
+  setTimeout(()=>{
+   if(shot==='tut42grand'){marchShown=true;marchBanner(()=>{})}
+   else{seq.push('sun-weather');const c=$('cutin');if(c)c.classList.add('tut42weather');
+    prevCutin42('熾陽',weatherSub(),()=>{},(window.__WEATHER_BIG||{})['熾陽'])}
+  },350);
+ }
+ window.__tut42={state:()=>({seq:[...seq],marchShown,skipGrand,
+  ultName:($('ultName')||{}).textContent,cutTitle:($('cutTitle')||{}).textContent,
+  cutSub:($('cutSub')||{}).textContent,
+  grandImgIsPortrait:typeof ICONS!=='undefined'&&$('grandImg')&&$('grandImg').src===ICONS.sunActive,
+  cutImgIsWeather:!!(window.__WEATHER_BIG&&$('cutImg')&&$('cutImg').src===window.__WEATHER_BIG['熾陽'])})};
+})();
+</script>
 </body></html>
