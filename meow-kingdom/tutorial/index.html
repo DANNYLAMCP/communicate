@@ -1553,4 +1553,39 @@ if(q==='freeze26'){
  window.__tut27={hideIntro:introVisible,state:function(){return{step:step,introVisible:introVisible(),grandPlaced:grandPlaced,npcDisplay:npc?npc.style.display:null}}};
 })();
 </script>
+<style>
+/* ===== tut28: NPC never blocks drag; compact during grand placement =====
+   Lam screenshot: callout (460px, left) covered the grand roster icons.
+   Step 2 moves it over the dimmed bonds column, much smaller. */
+#npcGuide,#npcGuide *{pointer-events:none!important}
+#npcGuide.mk-grand-compact{left:23.4cqw!important;right:auto!important;top:7cqh!important;transform:none!important;width:min(292px,15.6cqw)!important;max-width:min(292px,15.6cqw)!important;flex-direction:column!important;align-items:flex-start!important;gap:4px!important;animation:none!important;z-index:300!important}
+#npcGuide.mk-grand-compact #npcBubble{width:100%!important;padding:13px 15px!important;border-radius:18px!important}
+#npcGuide.mk-grand-compact #npcName{font-size:13px!important}
+#npcGuide.mk-grand-compact #guide{font-size:19px!important;line-height:1.45!important}
+#npcGuide.mk-grand-compact #guide small{font-size:14.5px!important;line-height:1.5!important;margin-top:5px!important}
+#npcGuide.mk-grand-compact #npcImg{width:auto!important;height:12.5cqh!important;max-width:58%!important;object-fit:contain!important;object-position:0 100%!important}
+/* weather modal must sit above callout and receive clicks */
+#weatherModal{z-index:900!important;pointer-events:auto!important}
+#weatherModal button{pointer-events:auto!important;cursor:pointer!important}
+</style>
+<script>
+/* ===== tut28 weather modal close fix =====
+   Root cause: spotBlock (capture) only allowed .wCard clicks at step 25,
+   so it swallowed the modal close button, backdrop click and the synthetic
+   btn.click() from Escape/backdrop handlers. Modal open => modal is the
+   spotlight target. */
+(function(){
+ const npc=$('npcGuide'),modal=$('weatherModal');
+ const prevSpot=spotClickable;
+ spotClickable=function(){
+   if(modal&&modal.style.display==='flex')return[modal];
+   return prevSpot();
+ };
+ function sync(){
+   if(npc)npc.classList.toggle('mk-grand-compact',(typeof step!=='undefined')&&step===2);
+ }
+ setInterval(sync,120);sync();
+ window.__tut28={state:function(){return{step:step,modalDisplay:modal?modal.style.display:null,npcCompact:npc?npc.classList.contains('mk-grand-compact'):null,npcPointer:npc?getComputedStyle(npc).pointerEvents:null}}};
+})();
+</script>
 </body></html>
