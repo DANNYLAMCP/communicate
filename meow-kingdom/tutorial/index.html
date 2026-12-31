@@ -987,7 +987,7 @@ if(new URLSearchParams(location.search).has('walk')){
 <style>
 /* ===== tut19 Lam 13:03 spec ===== */
 :root{--cutin-z:95}
-.icon .badge{display:none!important}
+/* tut22: icon badges retained; only outside-card CSS labels removed */
 #formation{grid-template-rows:minmax(0,1fr) 23%}
 .tutDim{filter:grayscale(.75) brightness(.52)!important;opacity:.55!important;transition:filter .45s,opacity .45s}
 .tutFocus{outline:4px solid #ffd34d!important;outline-offset:3px;box-shadow:0 0 0 8px rgba(255,211,77,.35),0 0 42px 14px rgba(255,190,60,.85)!important;animation:spotPulse .9s ease-in-out infinite;position:relative;z-index:5}
@@ -998,12 +998,13 @@ if(new URLSearchParams(location.search).has('walk')){
 .wCard[data-w="熾陽"]{background:linear-gradient(180deg,#ffb03a,#e05a2b 75%)}
 .wCard[data-w="甘霖"]{background:linear-gradient(180deg,#7cc4ea,#2d7fb8 75%)}
 .wCard[data-w="月霧"]{background:linear-gradient(180deg,#b8a8e8,#5d4a9e 75%)}
-.wCard .coverSlot{position:absolute;inset:8% 10% 30%;border:2.5px dashed rgba(255,246,223,.85);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:1.35cqh;background:rgba(0,0,0,.14)}
+.wCard .coverSlot{position:absolute;inset:8% 10% 30%;border-radius:16px;background:rgba(255,248,226,.28)}
 .wCard.seen{box-shadow:inset 0 0 0 3px #fff6df}
 .wCard.on{outline:4px solid #ffd34d;transform:translateY(-.6cqh)}
 #cards{display:flex!important;flex:1.6;gap:.55cqw;justify-content:center;align-items:stretch}
 .card{flex:1;flex-direction:column;width:auto;height:auto;border-radius:16px;position:relative;background:linear-gradient(180deg,#fff8e2,#e8d3a8);border:2.5px dashed rgba(122,84,54,.75);font-size:1.5cqh;padding:.6cqh}
-.card small{display:block;font-size:1.15cqh;color:#8a6a44;font-weight:800;margin-top:.4cqh}
+.card .cardSlot{flex:1;width:100%;border-radius:12px;background:rgba(255,255,255,.45);margin-bottom:.5cqh}
+#introOverlay .introBlank{position:absolute;right:0;bottom:0;height:100cqh;width:48cqw}
 #bottomHint{display:none}
 #nextBtn{display:none}
 #introOverlay{position:absolute;inset:0;z-index:500;display:flex;align-items:center;background:linear-gradient(100deg,rgba(24,14,34,.88) 0 52%,rgba(24,14,34,.25) 78%,transparent);cursor:pointer}
@@ -1049,7 +1050,7 @@ if(new URLSearchParams(location.search).has('walk')){
 const app=$('app');
 /* intro overlay: Moon big screen, click anywhere */
 const intro=document.createElement('div');intro.id='introOverlay';
-intro.innerHTML=`<div id="introText"><h1>新手教學</h1><p>🌙 月霧將軍：歡迎嚟到喵之王朝！<br>第一關狗王國，我會一步步教你排陣、天氣同神力。</p><span class="tap">點任何位置繼續 ▸</span></div><img alt="月霧將軍" src="${ICONS.moonActive||ICONS.moon}">`;
+intro.innerHTML=`<div id="introText"><h1>新手教學</h1><p>🌙 月霧將軍：歡迎嚟到喵之王朝！<br>第一關狗王國，我會一步步教你排陣、天氣同神力。</p><span class="tap">點任何位置繼續 ▸</span></div><div class="introBlank" aria-hidden="true"></div>`;
 app.appendChild(intro);
 const tip=document.createElement('div');tip.id='iconTip';document.body.appendChild(tip);
 const strip=document.createElement('div');strip.id='weatherStrip';
@@ -1061,8 +1062,8 @@ $('npcGuide').style.display='none';
 /* weather cover cards + 5 card slots */
 const WIMG={'熾陽':'sunActive','甘霖':'rainActive','月霧':'moonActive'};
 const WBG={'熾陽':'bg_sun.txt','甘霖':'bg_rain.txt','月霧':'bg_moon.txt'};
-$('weatherBtns').innerHTML=['熾陽','甘霖','月霧'].map(w=>`<div class="wCard${w==='熾陽'?' on':''}" data-w="${w}"><div class="coverSlot">封面圖待製</div>${w==='熾陽'?'☀':w==='甘霖'?'🌧':'🌙'} ${w}<small>點按睇立繪轉場</small></div>`).join('');
-document.querySelectorAll('#cards .card').forEach(c=>{c.innerHTML=c.textContent+'<small>完整卡圖待製</small>'});
+$('weatherBtns').innerHTML=['熾陽','甘霖','月霧'].map(w=>`<div class="wCard${w==='熾陽'?' on':''}" data-w="${w}"><div class="coverSlot" aria-hidden="true"></div>${w==='熾陽'?'☀':w==='甘霖'?'🌧':'🌙'} ${w}<small>點按睇立繪轉場</small></div>`).join('');
+document.querySelectorAll('#cards .card').forEach(c=>{c.innerHTML='<div class="cardSlot" aria-hidden="true"></div>'+c.textContent});
 /* HUD: delete focus, ult rightmost */
 const fb=$('focusBtn');if(fb)fb.remove();
 $('hud').appendChild($('ultBtn'));
