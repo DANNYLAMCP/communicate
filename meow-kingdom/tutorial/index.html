@@ -1638,7 +1638,7 @@ CV.cols=30;CV.rows=20;CV.combatActive=false;CV.focusId=null;CV.grandSide='top';C
 /* rectangular board: x 0..29 (enemy left -> ally right), y 0..19 */
 grid45=function(gx,gy){const sc=.84+Math.max(0,Math.min(19,gy))/19*.26;return{x:960+(150+gx*54-960)*sc,y:196+gy*36}}; /* tut31 slight camera tilt perspective */
 function syncXY(e){const p=grid45(e.gx,e.gy);e.x=p.x;e.y=p.y;e.homeY=p.y}
-function makeEnt(o){const e=Object.assign({hp:100,state:'walkin',st:0,phase:Math.random()*6,flash:0,knock:0,shield:false,animTime:0,speed:1.55,cd:.4+Math.random()*.5,range:1,fxType:'burn',crit:false,hitDone:false},o);syncXY(e);return e}
+function makeEnt(o){const e=Object.assign({hp:100,state:'walkin',st:0,phase:Math.random()*6,flash:0,knock:0,shield:false,animTime:0,speed:2.6,cd:.25+Math.random()*.4,range:1,fxType:'burn',crit:false,hitDone:false},o);syncXY(e);return e}
 spawnEnemies=function(round){
  CV.ents=CV.ents.filter(e=>!e.enemy);
  (ROUND_POS[round]||ROUND_POS[1]).forEach(([name,gx,gy],i)=>{
@@ -1657,12 +1657,12 @@ startBattle=async function(){
  CV.ents=CV.ents.filter(e=>e.enemy);
  cells.forEach(([id,cell],i)=>{
   const g=generals.find(x=>x.id===id),idx=+cell.dataset.i,row=Math.floor(idx/3),col=idx%3;
-  const gx=23+row*2,gy=[4,9,15][col];
-  CV.ents.push(makeEnt({id:'a'+i,name:g.n,pid:id,img:cvImg(STANDEE[id]||ICONS['st_'+id]||ICONS[id]),enemy:false,back:row===2,homeGx:gx,homeGy:gy,gx:gx+4,gy,range:RANGE[id]||1}));
+  const gx=22+row*2.5,gy=[14.5,9.5,4.5][col];
+  CV.ents.push(makeEnt({id:'a'+i,name:g.n,pid:id,img:cvImg(STANDEE[id]||ICONS['st_'+id]||ICONS[id]),enemy:false,back:row===2,homeGx:gx,homeGy:gy,gx:gx+4,gy,range:RANGE[id]||1,formRow:row,formCol:col}));
  });
  /* grand spawns at chosen side, walks in with team */
- const gp={top:[21,9],bottom:[28,9],left:[25,2],right:[25,17]}[CV.grandSide]||[21,9];
- CV.ents.push(makeEnt({id:'grand',name:'熾陽將軍',pid:'grand',img:cvImg(ICONS.grand_sun),enemy:false,grand:true,back:false,homeGx:gp[0],homeGy:gp[1],gx:gp[0]+4,gy:gp[1],range:3,speed:2.1}));
+ const gp={top:[19.5,9.5],bottom:[29,9.5],left:[24.5,17],right:[24.5,2]}[CV.grandSide]||[19.5,9.5];
+ CV.ents.push(makeEnt({id:'grand',name:'熾陽將軍',pid:'grand',img:cvImg(ICONS.grand_sun),enemy:false,grand:true,back:false,homeGx:gp[0],homeGy:gp[1],gx:gp[0]+4,gy:gp[1],range:3,speed:2.6}));
  CV.combatActive=false;CV.grandActiveCd=0;
  if(typeof cvDraw==='function')cvDraw();
 };
@@ -1683,7 +1683,7 @@ cvUpdate=function(dt){
  if(CV.combatActive){CV.divineRegenAcc=(CV.divineRegenAcc||0)+dt*2;if(CV.divineRegenAcc>=1){const g=Math.floor(CV.divineRegenAcc);CV.divineRegenAcc-=g;setDivine(divine+g)}}
  for(const e of CV.ents){
   if(e.hp<=0)continue;
-  e.animTime+=dt*6.5;
+  e.animTime+=dt*(e.state==='walk'||e.state==='walkin'?9.5:6.5);
   if(e.state==='walkin'){
    const dir=e.enemy?1:-1;e.gx+=dir*e.speed*dt;
    if((e.enemy&&e.gx>=e.homeGx)||(!e.enemy&&e.gx<=e.homeGx)){e.gx=e.homeGx;e.state='idle';e.st=0}
@@ -1692,22 +1692,22 @@ cvUpdate=function(dt){
   if(!CV.combatActive){syncXY(e);continue}
   if(e.state==='attack'){
    e.st+=dt;const t=e.st;
-   if(t<.28){const k=t/.28;e.gx=e.atkFromGx+(e.atkToGx-e.atkFromGx)*k;e.gy=e.atkFromGy+(e.atkToGy-e.atkFromGy)*k}
-   else if(t<.58){const k=(t-.28)/.30;e.gx=e.atkToGx+(e.atkFromGx-e.atkToGx)*k;e.gy=e.atkToGy+(e.atkFromGy-e.atkToGy)*k}
+   if(t<.22){const k=t/.22;e.gx=e.atkFromGx+(e.atkToGx-e.atkFromGx)*k;e.gy=e.atkFromGy+(e.atkToGy-e.atkFromGy)*k}
+   else if(t<.46){const k=(t-.22)/.24;e.gx=e.atkToGx+(e.atkFromGx-e.atkToGx)*k;e.gy=e.atkToGy+(e.atkFromGy-e.atkToGy)*k}
    else{e.gx=e.atkFromGx;e.gy=e.atkFromGy;e.state='idle';e.st=0}
-   if(!e.hitDone&&t>=.28){e.hitDone=true;if(e.target&&e.target.hp>0){cvHit(e.target,e.fxType,e.crit);if(!e.enemy)setDivine(divine+4)}}
+   if(!e.hitDone&&t>=.22){e.hitDone=true;if(e.target&&e.target.hp>0){cvHit(e.target,e.fxType,e.crit);if(!e.enemy)setDivine(divine+4)}}
    syncXY(e);continue;
   }
   const foe=nearestFoe(e);if(!foe){syncXY(e);continue}
   const dx=foe.gx-e.gx,dy=foe.gy-e.gy,dist=Math.hypot(dx,dy);
   e.cd-=dt;
   if(dist>e.range+.05){
-   const sp=e.grand?1.0:1.35;
+   const sp=e.grand?1.5:(e.range>1?1.6:1.9);
    e.gx+=dx/dist*sp*dt;e.gy+=dy/dist*sp*dt*.72;
    e.gx=Math.max(0,Math.min(29,e.gx));e.gy=Math.max(0,Math.min(19,e.gy));
    e.state='walk';
   }else if(e.cd<=0){
-   e.cd=e.range>1?2.0:1.6;e.state='attack';e.st=0;e.hitDone=false;e.target=foe;
+   e.cd=e.range>1?1.7:1.35;e.state='attack';e.st=0;e.hitDone=false;e.target=foe;
    e.fxType=e.enemy?'knock':(e.grand?'burn':({cow:'knock',orange:'shield',ragdoll:'heal',calico:'bleed',black:'knock',white:'water'}[e.pid]||'burn'));
    e.crit=Math.random()<.22;
    e.atkFromGx=e.gx;e.atkFromGy=e.gy;
@@ -2075,6 +2075,126 @@ document.addEventListener('click',e=>{
 },true);
 window.__tut32={state:()=>({step,dim:dim.style.display,combat:typeof CV!=='undefined'?CV.combatActive:null,
  targets:(targetsFor()||[]).map(t=>t==='GUARDIAN'?'guardian':(t&&t.id)||(t&&t.dataset&&t.dataset.w)||(t&&t.className))})};
+})();
+</script>
+
+<script>
+/* ===== tut33 =====
+   Ult sky-fire AoE + correct portrait; focus lock changes enemy only;
+   speeds optimised (above); 9-grid mapping unified (above);
+   units cannot overlap / share a grid cell (separation below). */
+(function(){
+/* --- correct grand portrait per skill --- */
+const PORTRAIT={'天火降臨':'sunUlt','烈焰衝鋒':'sunActive','熾陽將軍':'sunActive'};
+const prevGrandUlt33=grandUlt;
+grandUlt=function(name,sub,cb){
+ prevGrandUlt33(name,sub,cb);
+ const key=PORTRAIT[name];
+ if(key&&ICONS[key])$('grandImg').src=ICONS[key];
+};
+/* --- sky-fire AoE: meteors fall on every enemy, impact = damage --- */
+CV.skyFire=[];
+damageAll=function(v){
+ const foes=CV.ents.filter(e=>e.enemy&&e.hp>0);
+ foes.forEach((e,i)=>{
+  CV.skyFire.push({x:e.x,y:e.y,tx:e.x,ty:e.y,t:-i*.14,dur:.48,hit:false,ent:e});
+  setTimeout(()=>{
+   if(e.hp<=0)return;
+   cvHit(e,'burn',true);
+   CV.nums.push({x:e.x,y:e.y-170,v:String(v),col:'#ffb03a',life:1,crit:true});
+   e.hp=0;
+  },480+i*140);
+ });
+};
+const prevCvDraw33=cvDraw;
+cvDraw=function(){
+ prevCvDraw33();
+ if(!CV.skyFire||!CV.skyFire.length)return;
+ const c=CV.ctx;if(!c)return;
+ c.save();c.globalCompositeOperation='lighter';
+ for(const m of CV.skyFire){
+  if(m.t<0)continue;
+  const k=Math.min(1,m.t/m.dur);
+  const sx=m.tx+260,sy=m.ty-560;
+  const x=sx+(m.tx-sx)*k,y=sy+(m.ty-sy)*k*k;
+  /* meteor trail */
+  const grad=c.createLinearGradient(x+150,y-320,x,y);
+  grad.addColorStop(0,'rgba(255,120,30,0)');
+  grad.addColorStop(.7,'rgba(255,150,40,.75)');
+  grad.addColorStop(1,'rgba(255,240,190,.98)');
+  c.strokeStyle=grad;c.lineWidth=15;c.lineCap='round';
+  c.beginPath();c.moveTo(x+150,y-320);c.lineTo(x,y);c.stroke();
+  c.fillStyle='#fff3c4';c.beginPath();c.arc(x,y,17,0,6.29);c.fill();
+  c.fillStyle='rgba(255,140,30,.85)';c.beginPath();c.arc(x,y,27,0,6.29);c.fill();
+  /* ground AoE ring grows as meteor lands */
+  if(k>.72){
+   const rk=(k-.72)/.28;
+   c.strokeStyle='rgba(255,170,50,'+(0.95-rk*.55)+')';c.lineWidth=7;
+   c.beginPath();c.ellipse(m.tx,m.ty+8,34+rk*86,(34+rk*86)*.42,0,0,6.29);c.stroke();
+   c.fillStyle='rgba(255,120,25,'+(0.34-rk*.2)+')';
+   c.beginPath();c.ellipse(m.tx,m.ty+8,30+rk*78,(30+rk*78)*.42,0,0,6.29);c.fill();
+  }
+ }
+ c.restore();
+};
+/* --- focus lock: tapping changes enemy only; ally/empty tap changes nothing --- */
+document.addEventListener('click',e=>{
+ if(e.target.id!=='cvBattle')return;
+ if($('battle').style.display!=='block')return;
+ const r=e.target.getBoundingClientRect();
+ const x=(e.clientX-r.left)/r.width*1920,y=(e.clientY-r.top)/r.height*1080;
+ const foe=CV.ents.filter(en=>en.enemy&&en.hp>0)
+  .sort((a,b)=>((a.x-x)**2+(a.y-70-y)**2)-((b.x-x)**2+(b.y-70-y)**2))[0];
+ if(!foe||Math.hypot(foe.x-x,foe.y-70-y)>150){
+  /* empty ground / ally: keep current lock, swallow the tap */
+  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();return;
+ }
+ if(step===42&&foe.id!=='e0')return; /* tut32 guardian prompt guards this */
+ CV.focusId=foe.id;
+ if(step!==42)guide('已鎖定集火：'+foe.name,'全隊優先攻擊呢隻敵人，點其他敵人可轉鎖');
+},true);
+/* --- separation: no two units share a cell; focus mark follows/clears --- */
+let lastT=performance.now();
+function separate(now){
+ requestAnimationFrame(separate);
+ const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
+ if(typeof CV==='undefined'||!CV.ents)return;
+ for(const m of (CV.skyFire||[]))m.t+=dt;
+ if(CV.skyFire)CV.skyFire=CV.skyFire.filter(m=>m.t<m.dur+.45);
+ const ents=CV.ents.filter(e=>e.hp>0);
+ for(let i=0;i<ents.length;i++)for(let j=i+1;j<ents.length;j++){
+  const a=ents[i],b=ents[j];
+  /* melee lunge may close on its own target; everyone else keeps a cell */
+  const lunging=(a.state==='attack'&&a.target===b)||(b.state==='attack'&&b.target===a);
+  const minD=lunging?.5:1.08;
+  let dx=b.gx-a.gx,dy=(b.gy-a.gy)*1.4;
+  let d=Math.hypot(dx,dy);
+  if(d>=minD)continue;
+  if(d<.001){dx=(i%2?1:-1)*.01;dy=.01;d=Math.hypot(dx,dy)}
+  const push=Math.min((minD-d)/2,2.4*dt+.02);
+  const ux=dx/d,uy=dy/d;
+  a.gx-=ux*push;a.gy-=uy*push/1.4;
+  b.gx+=ux*push;b.gy+=uy*push/1.4;
+  for(const e of[a,b]){
+   e.gx=Math.max(0,Math.min(29,e.gx));
+   e.gy=Math.max(0,Math.min(19,e.gy));
+  }
+ }
+ const mark=$('focusMark');
+ if(CV.focusId){
+  const f=CV.ents.find(e=>e.id===CV.focusId&&e.hp>0);
+  if(!f){CV.focusId=null;if(mark)mark.style.display='none'}
+  else if(mark){
+   mark.style.display='block';
+   mark.style.left=(f.x/1920*100)+'%';
+   mark.style.top=((f.y-190)/1080*100)+'%';
+  }
+ }
+}
+requestAnimationFrame(separate);
+window.__tut33={state:()=>({step,focus:CV.focusId,skyFire:(CV.skyFire||[]).length,
+ ents:CV.ents.map(e=>({id:e.id,name:e.name,gx:+e.gx.toFixed(2),gy:+e.gy.toFixed(2),
+  formRow:e.formRow,formCol:e.formCol,state:e.state,hp:e.hp}))})};
 })();
 </script>
 </body></html>
