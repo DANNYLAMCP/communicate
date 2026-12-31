@@ -1273,4 +1273,119 @@ if(q==='ready'){intro.style.display='none';$('npcGuide').style.display='';step=3
 if(q==='round'||q==='hud'){intro.style.display='none'}
 })();
 </script>
+<style>
+/* ===== tut25 battle intro freeze + magic divine HUD ===== */
+#hud.mk-magic-hud{grid-template-columns:1.4fr auto 170px;align-items:stretch;width:min(1240px,97cqw);
+ background:radial-gradient(120% 220% at 18% 0%,rgba(122,90,200,.55),transparent 55%),radial-gradient(90% 200% at 88% 0%,rgba(255,150,50,.35),transparent 55%),linear-gradient(180deg,rgba(48,32,78,.96),rgba(24,14,44,.97));
+ border:2.5px solid #e7be6a;box-shadow:0 0 0 1px rgba(90,58,16,.8),0 0 34px rgba(150,110,255,.5),0 16px 38px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,240,200,.35)}
+#hud.mk-magic-hud.hudAbove{z-index:950}
+#hud.mk-magic-hud #divineWrap{min-width:0;padding:.4cqh .4cqw}
+#hud.mk-magic-hud #divine{flex:1;width:auto;min-width:0}
+#divine i.mk-magic-sp-fill{background:linear-gradient(90deg,#38a3ff,#7a5cff 34%,#c86bff 55%,#ffb03a 80%,#ff7b1c);background-size:220% 100%;
+ box-shadow:0 0 18px rgba(150,110,255,.95),0 0 10px rgba(255,176,58,.8),inset 0 2px 2px #fff;animation:mkSpFlow 2.6s linear infinite}
+@keyframes mkSpFlow{to{background-position:220% 0}}
+.mk-magic-mid{display:flex;gap:.55cqw;align-items:stretch}
+.mk-magic-mid .hudW{min-width:6.4cqw}
+#hud .mk-magic-ult{width:170px;min-width:170px;margin-left:0;display:flex;align-items:center;justify-content:center;gap:.45cqw;
+ background:linear-gradient(180deg,#5a3d8a,#34204f);color:#ffe9b8;border:2.5px solid #8a6a3a;box-shadow:inset 0 1px 0 rgba(255,240,200,.3)}
+#hud .mk-magic-ult img{height:5.2cqh;width:auto;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5))}
+#hud .mk-magic-ult.is-ready{background:linear-gradient(180deg,#ffb03a,#e05a2b 58%,#b9382c);color:#fff6df;border-color:#e7be6a;
+ box-shadow:0 0 0 2px rgba(255,211,77,.55),0 0 34px rgba(255,150,40,.95),inset 0 1px 0 #fff8;animation:ultReady .75s ease-in-out infinite}
+#hud .mk-magic-ult.is-ready small{color:#fff0b0}
+#hud #nextBtn{position:absolute;right:0;bottom:calc(100% + 1.2cqh);white-space:nowrap}
+#introStartBtn{position:absolute;left:50%;bottom:17cqh;transform:translateX(-50%);z-index:940;display:none;
+ font-size:3.6cqh;font-weight:1000;padding:1.6cqh 4.2cqw;border-radius:999px;cursor:pointer;color:#fff6df;
+ background:linear-gradient(180deg,#ffb03a,#e05a2b 60%,#b9382c);border:3px solid #e7be6a;
+ box-shadow:0 0 0 3px rgba(255,211,77,.4),0 0 42px rgba(255,150,40,.9),0 18px 40px rgba(0,0,0,.5);animation:wiggle 1.1s ease-in-out infinite}
+#grandStandee{position:absolute;right:.4cqw;bottom:13.5cqh;height:36cqh;width:auto;z-index:55;display:none;pointer-events:none;
+ object-fit:contain;filter:drop-shadow(0 12px 18px rgba(0,0,0,.5))}
+</style>
+<script>
+/* ===== tut25 BattleIntroFlow: ROUND1 -> sun portrait -> grand slide (HUD kept)
+   -> freeze + divine intro -> click start -> fight ===== */
+(function(){
+const flow={isPaused:false,isIntroFreeze:false,done:false,started:false};
+window.BattleIntroFlow=flow;window.isIntroFreeze=false;
+const hud=$('hud'),ult=$('ultBtn');
+/* magic HUD restructure: divine | weather mid | ult 170px */
+hud.classList.add('mk-magic-hud');ult.classList.add('mk-magic-ult');
+const fill=document.querySelector('#divine i');if(fill)fill.classList.add('mk-magic-sp-fill');
+const mid=document.createElement('div');mid.className='mk-magic-mid';
+document.querySelectorAll('.hudW').forEach(b=>mid.appendChild(b));
+hud.insertBefore(mid,ult);
+const gImg=document.createElement('img');gImg.src=ICONS.grand_sun;gImg.alt='熾陽將軍';
+ult.insertBefore(gImg,ult.firstChild);
+/* grand standee on battlefield (cutout only, no square card) */
+const standee=document.createElement('img');standee.id='grandStandee';standee.src=ICONS.grand_sun;standee.alt='熾陽將軍立牌';
+$('app').appendChild(standee);
+const startBtn=document.createElement('button');startBtn.id='introStartBtn';startBtn.textContent='⚔ 開始戰鬥';
+$('app').appendChild(startBtn);
+function syncMagicHud(){
+ const inBattle=$('battle').style.display==='block';
+ standee.style.display=inBattle?'block':'none';
+ if(inBattle&&hud.style.display&&hud.style.display!=='none')hud.style.display='grid';
+ const ready=divine>=50&&!flow.isIntroFreeze;
+ ult.classList.toggle('is-ready',ready);
+ if(flow.isIntroFreeze)ult.classList.remove('ready','pulse');
+}
+setInterval(syncMagicHud,250);
+/* ult guard: sp>=50 && !isIntroFreeze, deduct 50 via existing flow */
+const prevUltClick=ult.onclick;
+ult.onclick=function(e){
+ if(flow.isIntroFreeze){guide('定格介紹緊神力','撳「開始戰鬥」先開打，大技要50神力');return}
+ if(divine<50){guide('神力未夠50','技能命中同每秒回復會儲神力，夠50先放到將軍大技');return}
+ if(prevUltClick)prevUltClick.call(this,e);
+};
+/* spotlight: only start button clickable while frozen */
+const prevSpot=spotClickable;
+spotClickable=function(){if(flow.isIntroFreeze)return[startBtn];return prevSpot()};
+function freezeStep(){
+ hud.classList.remove('hudAbove');hud.style.display='grid';lockAll(true);
+ flow.isPaused=true;flow.isIntroFreeze=true;window.isIntroFreeze=true;
+ CV.paused=true;CV.nums=[];CV.clouds=[];CV.slashes=[];CV.parts=[];
+ CV.ents.forEach(en=>{en.state='idle';en.st=0;en.hp=100;en.gx=en.homeGx;en.gy=en.homeGy;
+  const pos=grid45(en.gx,en.gy);en.x=pos.x;en.y=pos.y;en.flash=0;en.knock=0});
+ step=35;setDivine(20);
+ guide('先睇神力！底部魔幻條係全隊共用','每秒回復，武將技能命中再加；轉天氣25、將軍大技50、計策卡30（之後解鎖）。定格中唔會扣血，撳「開始戰鬥」開打');
+ $('divineWrap').classList.add('spotTarget');
+ if(typeof cvDraw==='function')cvDraw();
+ startBtn.style.display='block';syncMagicHud();
+}
+function beginFight(){
+ if(flow.started)return;flow.started=true;
+ startBtn.style.display='none';
+ flow.isPaused=false;flow.isIntroFreeze=false;window.isIntroFreeze=false;
+ CV.paused=false;CV.last=performance.now();
+ guide('戰鬥開始！儲神力放將軍大技','武將技能命中加神力，儲到50撳右邊「將軍大技」');
+ autoFight();
+ setTimeout(()=>guide('神力儲到50啦！撳「將軍大技」','天火降臨要50神力，睇住條bar扣返50'),4200);
+ setTimeout(()=>{step=4;$('divineWrap').classList.remove('spotTarget');
+  ult.classList.remove('locked');ult.classList.add('pulse');
+  $('nextBtn').textContent='放將軍大技';$('nextBtn').style.display='';hud.appendChild($('nextBtn'));
+  $('nextBtn').classList.remove('locked');$('nextBtn').classList.add('pulse')},5200);
+}
+startBtn.onclick=beginFight;
+function grandStep(){
+ hud.style.display='grid';hud.classList.add('hudAbove');lockAll(true);syncMagicHud();
+ grandUlt('熾陽將軍','帶隊將軍・全隊攻擊+15%・熾陽再加10%',freezeStep);
+}
+function weatherStep(){
+ prevCutin('熾陽','初始天氣・轉場效果：全隊攻擊+10%（8秒）／持續：攻擊+15%・燃燒傷害+20%',grandStep,ICONS.sunActive);
+}
+const prevCutin=cutin;
+cutin=function(t,sub,cb,img){
+ if(t==='ROUND 1'&&!flow.done){flow.done=true;prevCutin(t,sub,weatherStep,img);return}
+ prevCutin(t,sub,cb,img);
+};
+/* screenshot hooks: ?shot=freeze | ?shot=magichud (65/100) */
+const q=new URLSearchParams(location.search).get('shot');
+if(q==='freeze'||q==='magichud'){
+ const intro=$('introOverlay');if(intro)intro.style.display='none';
+ step=3;startBattle();
+ if(q==='magichud'){const iv=setInterval(()=>{if(flow.isIntroFreeze){
+   clearInterval(iv);startBtn.style.display='none';setDivine(65);syncMagicHud();
+   guide('神力 65/100','夠50可以放將軍大技，轉天氣要25')}},300)}
+}
+})();
+</script>
 </body></html>
