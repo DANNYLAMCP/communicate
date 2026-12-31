@@ -12,13 +12,13 @@ button{border:2px solid #5c3d2e;background:linear-gradient(#ffd98a,#f2a93b);bord
 /* formation layout */
 #formation{position:absolute;inset:0;display:grid;grid-template-rows:minmax(0,1fr) 9.6%;padding:.8cqh .8cqw;gap:.8cqh}
 /* Moon grand NPC guide */
-#npcGuide{position:absolute;top:1cqh;right:.8cqw;z-index:170;display:flex;align-items:flex-start;gap:.7cqw;pointer-events:none;max-width:34cqw;filter:drop-shadow(0 8px 16px rgba(40,24,60,.35))}
-#npcBubble{position:relative;background:linear-gradient(180deg,#fffdf4,#f3e7ff);border:2px solid rgba(125,107,196,.75);border-radius:20px;padding:1.1cqh 1.1cqw;margin-top:2.2cqh}
+#npcGuide{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:170;display:flex;align-items:center;gap:1.2cqw;pointer-events:none;width:min(56cqw,980px);max-width:56cqw;filter:drop-shadow(0 14px 28px rgba(40,24,60,.45))}
+#npcBubble{position:relative;flex:1;background:linear-gradient(180deg,#fffdf4,#f3e7ff);border:3px solid rgba(125,107,196,.85);border-radius:28px;padding:2.2cqh 1.8cqw;margin-top:0;box-shadow:0 0 34px rgba(168,140,255,.55)}
 #npcBubble::after{content:'';position:absolute;right:-1.15cqh;top:38%;width:2cqh;height:2cqh;background:#f7efff;border-top:2px solid rgba(125,107,196,.75);border-right:2px solid rgba(125,107,196,.75);transform:rotate(45deg)}
-#npcName{font-size:1.35cqh;font-weight:1000;color:#6d55b8;letter-spacing:.08em}
-#guide{font-weight:900;font-size:2cqh;line-height:1.25;color:#3b2619}
-#guide small{display:block;font-weight:700;font-size:1.4cqh;color:#6e5038;margin-top:.35cqh}
-#npcImg{width:11.5cqh;height:15cqh;object-fit:cover;object-position:50% 12%;border-radius:46% 46% 42% 42%/38% 38% 30% 30%;border:2.5px solid #fff;box-shadow:0 0 0 2px rgba(125,107,196,.8),0 0 22px rgba(168,140,255,.85);animation:npcFloat 2.4s ease-in-out infinite;flex:none;background:#e9e2ff}
+#npcName{font-size:2cqh;font-weight:1000;color:#6d55b8;letter-spacing:.08em}
+#guide{font-weight:900;font-size:3.2cqh;line-height:1.25;color:#3b2619}
+#guide small{display:block;font-weight:700;font-size:2cqh;color:#6e5038;margin-top:.35cqh}
+#npcImg{width:30cqh;height:42cqh;object-fit:contain;object-position:50% 100%;border-radius:26px;border:3px solid #fff;box-shadow:0 0 0 3px rgba(125,107,196,.9),0 0 38px rgba(168,140,255,.95);animation:npcFloat 2.4s ease-in-out infinite;flex:none;background:radial-gradient(circle at 50% 35%,#fffdf4,#e9e2ff 72%)}
 @keyframes npcFloat{50%{transform:translateY(-.8cqh) rotate(-1.5deg)}}
 #main{display:grid;grid-template-columns:26% 13% minmax(0,1fr);gap:.45cqw;min-height:0}
 #leftPanel{display:flex;flex-direction:column;overflow:hidden;padding:1cqh .7cqw}
@@ -192,7 +192,7 @@ button{border:1.5px solid rgba(122,84,54,.65);box-shadow:0 4px 12px rgba(62,38,1
 @keyframes enterLeft{0%{opacity:0;transform:translateX(-6cqw) rotate(-1.5deg)}70%{opacity:1;transform:translateX(.6cqw) rotate(.5deg)}100%{opacity:1;transform:none}}
 @keyframes enterUp{0%{opacity:0;transform:translateY(6cqh)}70%{opacity:1;transform:translateY(-.8cqh)}100%{opacity:1;transform:none}}
 @keyframes enterPop{0%{opacity:0;transform:scale(.82) rotate(-2deg)}65%{opacity:1;transform:scale(1.045) rotate(1deg)}100%{opacity:1;transform:scale(1)}}
-@keyframes enterNpc{0%{opacity:0;transform:translate(8cqw,-6cqh) rotate(8deg) scale(.7)}60%{opacity:1;transform:translate(-.8cqw,1cqh) rotate(-3deg) scale(1.06)}82%{transform:translateY(-.7cqh) rotate(1.5deg)}100%{opacity:1;transform:none}}
+@keyframes enterNpc{0%{opacity:0;transform:translate(-50%,-62%) rotate(5deg) scale(.72)}60%{opacity:1;transform:translate(-50%,-48%) rotate(-2deg) scale(1.05)}82%{transform:translate(-50%,-51%) rotate(1deg)}100%{opacity:1;transform:translate(-50%,-50%)}}
 @keyframes wiggle{0%,100%{transform:rotate(-1.6deg) scale(1)}50%{transform:rotate(1.6deg) scale(1.06)}}
 #leftPanel{animation:enterLeft .75s cubic-bezier(.2,1.35,.35,1) both}
 #bonds{animation:enterUp .75s .12s cubic-bezier(.2,1.35,.35,1) both}
