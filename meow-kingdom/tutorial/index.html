@@ -1388,4 +1388,112 @@ if(q==='freeze'||q==='magichud'){
 }
 })();
 </script>
+<style>
+/* ===== tut26 Lam 16:25 forced override layer (appended last, !important) ===== */
+/* 1 intro: Moon + text box centered, stuck together */
+#introOverlay{display:flex!important;align-items:center!important;justify-content:center!important;background:linear-gradient(100deg,rgba(24,14,34,.9),rgba(24,14,34,.55) 60%,rgba(24,14,34,.35))!important}
+.mk-intro-center{display:flex!important;align-items:center!important;justify-content:center!important;gap:20px!important;max-width:96%!important}
+#introOverlay .mk-intro-hero{position:static!important;height:56vh!important;width:auto!important;max-width:38vw!important;object-fit:contain!important;object-position:50% 100%!important;flex:none!important;filter:drop-shadow(0 14px 28px rgba(0,0,0,.55))!important}
+#introOverlay .mk-intro-box{margin:0!important;width:460px!important;max-width:44vw!important;background:linear-gradient(180deg,#fff8e2,#f3dfb8)!important;border:3px solid #5c3d2e!important;border-radius:28px!important;box-shadow:0 24px 60px rgba(0,0,0,.5)!important;color:#3b2619!important;padding:34px 36px!important}
+#introOverlay .mk-intro-box h1{font-size:52px!important;margin:0 0 14px!important;text-shadow:none!important;color:#3b2619!important}
+#introOverlay .mk-intro-box p{font-size:21px!important;line-height:1.65!important;font-weight:850!important}
+#introOverlay .mk-intro-box .tap{color:#b9382c!important;font-size:19px!important;margin-top:26px!important}
+/* 2 board/weather callout forced left, bigger */
+#npcGuide.mk-callout-left{left:24px!important;right:auto!important;top:16%!important;transform:none!important;width:min(460px,36vw)!important;max-width:min(460px,36vw)!important;flex-direction:column!important;align-items:flex-start!important;gap:8px!important;animation:none!important;z-index:300!important}
+#npcGuide.mk-callout-left #npcImg{width:auto!important;height:21cqh!important;max-width:64%!important;object-fit:contain!important;object-position:0 100%!important;border:none!important;box-shadow:none!important;background:transparent!important;border-radius:0!important}
+#npcGuide.mk-callout-left #npcBubble{width:100%!important;background:linear-gradient(180deg,#fff8e2,#f3dfb8)!important;border:3px solid #5c3d2e!important;border-radius:24px!important;padding:20px 22px!important;box-shadow:0 18px 44px rgba(0,0,0,.45)!important}
+#npcGuide.mk-callout-left #npcBubble::after{display:none!important}
+#npcGuide.mk-callout-left #npcName{color:#7a4a00!important;font-size:17px!important}
+#npcGuide.mk-callout-left #guide{font-size:27px!important;line-height:1.55!important;color:#3b2619!important}
+#npcGuide.mk-callout-left #guide small{font-size:19px!important;line-height:1.65!important;margin-top:8px!important;color:#6e5038!important}
+/* 3 divine freeze grey backdrop, only HUD (+guide/start) bright */
+.mk-sp-freeze-backdrop{position:absolute!important;inset:0!important;z-index:210!important;display:none!important;background:rgba(10,8,14,.72)!important;backdrop-filter:grayscale(.85) brightness(.72)!important;-webkit-backdrop-filter:grayscale(.85) brightness(.72)!important;pointer-events:auto!important}
+.mk-sp-freeze-backdrop.is-open{display:flex!important}
+#hud.mk-hud-focus{z-index:230!important;outline:3px solid #ffd34d!important;outline-offset:3px!important;box-shadow:0 0 0 7px rgba(255,211,77,.35),0 0 44px 14px rgba(255,190,60,.85),0 16px 38px rgba(0,0,0,.55)!important;filter:none!important;opacity:1!important}
+#npcGuide.mk-freeze-guide{z-index:240!important;filter:drop-shadow(0 14px 28px rgba(0,0,0,.6))!important}
+#introStartBtn{z-index:250!important}
+/* 4 weather modal alignment */
+#weatherModal,#weatherModal *{box-sizing:border-box!important}
+#weatherModal .wmCard{overflow:hidden!important;border:3px solid #5c3d2e!important;border-radius:28px!important}
+#weatherModal .wmCard>img{width:100%!important;height:280px!important;object-fit:cover!important;display:block!important;border:none!important;border-radius:0!important}
+/* 5 magic HUD bottom bar, weather buttons not colour blocks */
+#hud.mk-magic-hud{background:radial-gradient(120% 220% at 18% 0%,rgba(122,90,200,.55),transparent 55%),radial-gradient(90% 200% at 88% 0%,rgba(255,150,50,.35),transparent 55%),linear-gradient(180deg,rgba(48,32,78,.97),rgba(24,14,44,.98))!important;border:2.5px solid #e7be6a!important}
+#hud .hudW{background:linear-gradient(180deg,rgba(90,61,138,.92),rgba(52,32,79,.95))!important;border:2px solid #e7be6a!important;color:#ffe9b8!important;border-radius:16px!important}
+#hud .hudW.activeWeather{outline:3px solid #ffd34d!important;box-shadow:0 0 22px rgba(255,211,77,.8)!important}
+</style>
+<script>
+/* ===== tut26 bindOverlayFixes / openSpFreezeIntro / closeSpFreezeAndFight ===== */
+(function(){
+const app=$('app'),hud=$('hud'),npc=$('npcGuide');
+/* 1 restructure intro into centered flex row */
+const intro=$('introOverlay');
+if(intro&&!intro.querySelector('.mk-intro-center')){
+ const wrap=document.createElement('div');wrap.className='mk-intro-center';
+ const txt=$('introText'),img=$('introNpc');
+ if(txt)txt.classList.add('mk-intro-box');
+ if(img)img.classList.add('mk-intro-hero');
+ if(img)wrap.appendChild(img);
+ if(txt)wrap.appendChild(txt);
+ intro.appendChild(wrap);
+}
+/* 3 freeze backdrop */
+const backdrop=document.createElement('div');
+backdrop.className='mk-sp-freeze-backdrop';backdrop.id='spFreezeBackdrop';
+app.appendChild(backdrop);
+let freezeOpen=false,closing=false;
+function openSpFreezeIntro(){
+ if(freezeOpen)return;freezeOpen=true;
+ backdrop.classList.add('is-open');
+ hud.classList.add('mk-hud-focus');
+ npc.classList.add('mk-freeze-guide');
+}
+function closeSpFreezeAndFight(){
+ if(closing)return;closing=true;
+ backdrop.classList.remove('is-open');
+ hud.classList.remove('mk-hud-focus');
+ npc.classList.remove('mk-freeze-guide');
+ freezeOpen=false;
+ const b=$('introStartBtn');
+ if(window.BattleIntroFlow&&BattleIntroFlow.isIntroFreeze&&b)b.click();
+ closing=false;
+}
+window.openSpFreezeIntro=openSpFreezeIntro;
+window.closeSpFreezeAndFight=closeSpFreezeAndFight;
+/* block everything except start button while frozen: no fight before start */
+window.addEventListener('click',e=>{
+ if(freezeOpen&&!(e.target.closest&&e.target.closest('#introStartBtn'))){
+  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+ }
+},true);
+const startBtn=$('introStartBtn');
+if(startBtn)startBtn.addEventListener('click',()=>{backdrop.classList.remove('is-open');hud.classList.remove('mk-hud-focus');npc.classList.remove('mk-freeze-guide');freezeOpen=false});
+/* 4 weather modal: click backdrop blank / Escape closes (= next) */
+const modal=$('weatherModal');
+function closeWeatherModal(){
+ if(!modal||modal.style.display!=='flex')return;
+ const btn=modal.querySelector('button');if(btn)btn.click();
+}
+if(modal)modal.addEventListener('click',e=>{
+ if(e.target===modal){e.preventDefault();e.stopPropagation();closeWeatherModal()}
+});
+window.addEventListener('keydown',e=>{if(e.key==='Escape')closeWeatherModal()});
+/* 2+3 state watcher: callout left on board/weather steps, freeze backdrop sync */
+function bindOverlayFixes(){
+ const callout=(typeof step!=='undefined')&&(step===1||step===2||step===25);
+ npc.classList.toggle('mk-callout-left',!!callout);
+ if(callout)npc.classList.remove('battle');
+ const frozen=!!(window.BattleIntroFlow&&BattleIntroFlow.isIntroFreeze);
+ if(frozen&&!freezeOpen)openSpFreezeIntro();
+ if(!frozen&&freezeOpen){backdrop.classList.remove('is-open');hud.classList.remove('mk-hud-focus');npc.classList.remove('mk-freeze-guide');freezeOpen=false}
+}
+window.bindOverlayFixes=bindOverlayFixes;
+setInterval(bindOverlayFixes,180);bindOverlayFixes();
+/* screenshot hook: ?shot=freeze26 jumps to divine freeze */
+const q=new URLSearchParams(location.search).get('shot');
+if(q==='freeze26'){
+ if(intro)intro.style.display='none';
+ step=3;startBattle();
+}
+})();
+</script>
 </body></html>
