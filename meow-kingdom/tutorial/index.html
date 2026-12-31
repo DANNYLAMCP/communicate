@@ -3101,4 +3101,44 @@ window.__tut39={state:()=>{const g=$('grandIcon'),lp=$('leftPanel');
   leftPanelFilter:lp?getComputedStyle(lp).filter:null,
   leftPanelClass:lp?lp.className:null}}};
 </script>
+
+<style>
+/* tut40 start lag: shorter/cheaper rotate, no wiggle repaint on button */
+#formation{transition:transform .32s ease-out,opacity .32s!important;will-change:transform,opacity}
+#startBattleBtn.ready{animation:none!important;will-change:transform;contain:layout style;touch-action:manipulation}
+#startBattleBtn:active{transform:scale(.96)}
+</style>
+<script>
+/* tut40 profile: asset() had NO cache (fetch 3 bgs on start), click waited
+   480ms + .95s perspective rotate, pointerdown fast-path missed this button */
+(function(){
+ const cache=new Map(),origAsset=asset;
+ asset=function(name){
+  if(!cache.has(name))cache.set(name,origAsset(name));
+  return cache.get(name);
+ };
+ /* prewarm + decode battle backgrounds while player is in formation */
+ const warm=()=>['bg_sun.txt','bg_rain.txt','bg_moon.txt'].forEach(n=>{
+  asset(n).then(src=>{if(src){const im=new Image();im.src=src;im.decode&&im.decode().catch(()=>{})}});
+ });
+ if(window.requestIdleCallback)requestIdleCallback(warm,{timeout:1500});else setTimeout(warm,600);
+ let fired=false;
+ document.addEventListener('pointerdown',e=>{
+  const b=e.target.closest&&e.target.closest('#startBattleBtn');
+  if(!b||step!==3||fired)return;
+  fired=true;
+  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+  b.classList.remove('ready');
+  const f=$('formation');if(f)f.classList.add('rotateOut');
+  setTimeout(()=>{startBattle();setTimeout(()=>f&&f.classList.remove('rotateOut'),400)},170);
+ },true);
+ /* swallow the trailing click so original 480ms handler never double-fires */
+ document.addEventListener('click',e=>{
+  if(fired&&e.target.closest&&e.target.closest('#startBattleBtn')){
+   e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+  }
+ },true);
+ window.__tut40={state:()=>({step,fired,cached:[...cache.keys()]})};
+})();
+</script>
 </body></html>
