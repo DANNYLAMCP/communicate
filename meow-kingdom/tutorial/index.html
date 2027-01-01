@@ -829,11 +829,7 @@ function cvDraw(){const c=CV.ctx;if(!c)return;c.clearRect(0,0,1920,1080);c.save(
     c.fillStyle=g;c.fillRect(0,0,1920,1080)}}
   c.restore()}
  else drawCover(c,CV.bgImgs[CV.weather]||CV.bgImg,1);
- /* tut44 background de-emphasis: indigo tint + vignette, centre stays clear */
- c.fillStyle='rgba(22,18,34,.20)';c.fillRect(0,0,1920,1080);
- {const vg=c.createRadialGradient(960,540,420,960,540,1150);
-  vg.addColorStop(0,'rgba(10,8,18,0)');vg.addColorStop(1,'rgba(10,8,18,.40)');
-  c.fillStyle=vg;c.fillRect(0,0,1920,1080)}
+ /* tut47: full-screen brown overlay + vignette removed (local overlap only) */
  /* ambient weather particles (behind units; moon fog redrawn in front below) */
  if(CV.auraWeather!=='月霧')for(const a of CV.ambient){c.save();
   if(CV.auraWeather==='甘霖'){c.strokeStyle='rgba(190,230,255,.45)';c.lineWidth=2.4;c.beginPath();c.moveTo(a.x,a.y);c.lineTo(a.x-13,a.y+38);c.stroke()}
@@ -1631,7 +1627,7 @@ const ENEMY_DEF={
  '柴犬大將軍':['shiba',1],'鬆獅重盾':['chow',1],'邊牧斥候':['border',3],'柯基短腿將':['corgi',1],
  '二哈狂將':['husky',1],'貴婦軍師':['poodle',4],'臘腸射手':['dachshund',4],'金毛盾衛':['golden',1]};
 const ROUND_POS={
- 1:[['二哈狂將',7,4],['二哈狂將',7,15],['臘腸射手',4,9]],
+ 1:[['鬆獅重盾',7,4],['金毛盾衛',7,9.5],['鬆獅重盾',7,15]], /* tut47 R1 shield tanks */
  2:[['柴犬大將軍',8,9],['二哈狂將',6,4],['二哈狂將',6,15],['臘腸射手',3,4],['臘腸射手',3,15]],
  3:[['柴犬大將軍',8,9],['鬆獅重盾',6,4],['二哈狂將',6,9],['鬆獅重盾',6,15],['柯基短腿將',3,4],['柯基短腿將',3,9],['柯基短腿將',3,15]]};
 CV.cols=30;CV.rows=20;CV.combatActive=false;CV.focusId=null;CV.grandSide='top';CV.grandActiveCd=0;
@@ -1710,7 +1706,7 @@ cvUpdate=function(dt){
    e.gx=Math.max(0,Math.min(29,e.gx));e.gy=Math.max(0,Math.min(19,e.gy));
    e.state='walk';
   }else if(e.cd<=0){
-   e.cd=e.range>1?1.7:1.35;e.state='attack';e.st=0;e.hitDone=false;e.target=foe;
+   e.cd=e.range>3.4?1.7:1.35; /* tut47 melee cd */e.state='attack';e.st=0;e.hitDone=false;e.target=foe;
    e.fxType=e.enemy?'knock':(e.grand?'burn':({cow:'knock',orange:'shield',ragdoll:'heal',calico:'bleed',black:'knock',white:'water'}[e.pid]||'burn'));
    e.crit=Math.random()<.22;
    e.atkFromGx=e.gx;e.atkFromGy=e.gy;
@@ -2293,14 +2289,14 @@ setInterval(()=>{
   const guardian=CV.ents.find(en=>en.id==='e0');
   if(guardian&&guardian.hp>0){CV.focusId='e0';return}
   if(!foes.length)return finishRound2();
-  step=45;CV.focusId=foes[0].id;
-  guide('守護神已擊倒！清埋其餘敵人','仲有'+foes.length+'隻，全隊自動集火下一隻，清晒先完 Round 2');
+  step=45;CV.focusId=null; /* tut47 no auto-retarget */
+  guide('守護神已擊倒！清埋其餘敵人','仲有'+foes.length+'隻，點敵人可自己集火下一隻，清晒先完 Round 2');
   return;
  }
  if(!foes.length)return finishRound2();
- if(!foes.some(f=>f.id===CV.focusId)){
-  CV.focusId=foes[0].id;
-  guide('繼續清敵！仲有'+foes.length+'隻','全隊集火'+foes[0].name+'，清晒先完 Round 2');
+ if(CV.focusId&&!foes.some(f=>f.id===CV.focusId)){ /* tut47 clear only, never auto-switch */
+  CV.focusId=null;
+  guide('集火目標已倒下','仲有'+foes.length+'隻，點另一隻敵人可自己再集火，清晒先完 Round 2');
  }
 },200);
 window.__tut34={state:()=>({step,focus:CV.focusId,combat:CV.combatActive,
@@ -2918,8 +2914,8 @@ let hitstopUntil=0;
 cvUpdate=function(dt){
  if(performance.now()<hitstopUntil)dt*=.12; /* 60ms hitstop, video rhythm */
  for(const e of CV.ents){
-  if(e.range>1&&!e.grand)e.range=e.enemy?7.5:8.5;
-  if(e.grand){e.range=1.6;e.speed=2.6} /* tut37 grand walks in + normal attacks */
+  if({cow:1,orange:1,ragdoll:1,grand:1,shiba:1,chow:1,husky:1,corgi:1,golden:1}[e.pid])e.range=3.2; /* tut47 melee dash range */ else if(e.range>1&&!e.grand)e.range=e.enemy?7.5:8.5;
+  if(e.grand){e.range=3.2;e.speed=2.6} /* tut47 grand melee */ /* tut37 grand walks in + normal attacks */
  }
  prevCvUpdate37(dt);
  strictSeparate();
@@ -3689,8 +3685,8 @@ function drawFx43(c){
 }
 
 /* ---------- F. separation / home pull / labels ---------- */
-function isMelee43(e){return !!e.grand||e.range<=2}
-function isRanged43(e){return !e.grand&&e.range>2}
+function isMelee43(e){return !!e.grand||e.range<=3.4} /* tut47 */
+function isRanged43(e){return !e.grand&&e.range>3.4} /* tut47 */
 function separate43(){
   const ents=alive43();
   /* home pull: melee + idle only. Judgement: pull only when NO foe is inside
@@ -4069,9 +4065,9 @@ function burstAllies(dmg,label){
 function enterR2Telegraph(){
   var g=guardian(),name=g?g.name:'柴犬大將軍';
   step=40;S.phase='r2-telegraph';S.r2BurstDone=false;
-  window.__r2SunDone=false;S.r2BurstAt=now()+1500;S.r2Earliest41=now()+2800;S.r2SunPrompted=false;
+  window.__r2SunDone=false;S.r2BurstAt=now()+3200;S.r2Earliest41=now()+3600;S.r2SunPrompted=false; /* tut47 telegraph time */
   if(typeof CV!=='undefined'){CV.combatActive=true;CV.paused=false}
-  showBanner('守護神大技預告',name+'蓄力爆發中・儲夠25神力轉月霧回復',2400);
+  showBanner('守護神大技預告',name+'蓄力爆發中・儲夠25神力轉月霧回復',3400); /* tut47 */
   guide43Force('守護神大技預告！'+name+'就嚟爆發',
     '戰鬥繼續：前排坦克頂住，儲夠25神力先定格轉月霧（神力'+divine+'/25）');
 }
@@ -4119,8 +4115,9 @@ function enter55Burst(){
   var src=guardian()||strongestFoe();
   step=55;S.phase='r3-moon-choice';S.lastPressureAt=now();S.lastMoonGuideAt=now();
   if(typeof CV!=='undefined')CV.combatActive=true;
-  burstAllies(18,'guardian-reburst');
-  showBanner('守護神再爆發',(src?src.name:'敵軍')+'重擊全隊・自己揀月霧回復',2200);
+  showBanner('守護神大技預告',(src?src.name:'敵軍')+'蓄力中・自己揀月霧回復先頂得住',2600); /* tut47 telegraph before burst */
+  setTimeout(function(){if(step!==55)return;burstAllies(weather==='月霧'?8:18,'guardian-reburst');
+    showBanner('守護神再爆發',(src?src.name:'敵軍')+'重擊全隊・自己揀天氣回復',2000)},2600);
   guide43Force('守護神再爆發！今次自己揀天氣',
     divine>=25?'提示：撳月霧回復（消耗25神力）；揀其他天氣都得，但唔回復會慢慢被打殘'
               :'提示：儲夠25神力自己撳月霧回復（神力'+divine+'/25）');
@@ -4130,7 +4127,7 @@ function enter56(){
   step=56;S.phase='r3-clear';S.victoryAt=0;
   if(typeof CV!=='undefined')CV.combatActive=true;
   var f=strongestFoe();
-  guide43Force('清埋剩低敵人先完成',f?('全隊集火'+f.name+'，點敵人可轉鎖；敵全滅先結算'):'敵全滅，準備結算');
+  guide43Force('清埋剩低敵人先完成',f?('點敵人自己集火（唔會自動轉鎖）；敵全滅先結算'):'敵全滅，準備結算'); /* tut47 */
 }
 function castUlt43(){
   S.ultDone=true;S.ultVia43=true;S.burst55At=0;
@@ -4260,7 +4257,7 @@ document.addEventListener('click',function(e){
 },true);
 function enter56Guide(){
   var f=strongestFoe();
-  guide43Force('清埋剩低敵人先完成',f?('全隊集火'+f.name+'；敵全滅先結算'):'敵全滅，準備結算');
+  guide43Force('清埋剩低敵人先完成',f?('點敵人自己集火（唔會自動轉鎖）；敵全滅先結算'):'敵全滅，準備結算'); /* tut47 */
 }
 
 /* ---------- 6. 受擊加神力 + 教學保底（保留全部參數，含 attacker 第4參數） ---------- */
@@ -4865,8 +4862,8 @@ function apply46(){
       var flying=CV.yarnBalls&&CV.yarnBalls.some(function(x){return x.ent===e});
       e.img=flying?imgs46.black_noball:imgs46.black; /* single ball */
     }else e.img=imgs46[e.pid];
-    if(e.range<=1&&e.range<2.75)e.range=2.75; /* tut46 melee 1 cell */
-    if(e.range>2&&e.range<6)e.range=6; /* tut46 ranged 2-3 cells, own cell */
+    if({cow:1,orange:1,ragdoll:1,grand:1,shiba:1,chow:1,husky:1,corgi:1,golden:1}[e.pid])e.range=3.2; /* tut47 melee dash range */
+    else if(e.range>2&&e.range<6)e.range=6; /* tut46 ranged 2-3 cells, own cell */
   }
 }
 setInterval(apply46,90);
@@ -4968,11 +4965,11 @@ function hardSeparate46(){
     for(var n=0;n<ents.length;n++){var e=ents[n];
       e.gx=Math.max(.6,Math.min(28.6,e.gx));
       e.gy=Math.max(1.2,Math.min(18.4,e.gy));
-      if(!e.enemy&&e.range>2&&!e.grand)e.gx=Math.max(e.gx,19); /* ranged hold back */
-      if(e.enemy&&e.range>2)e.gx=Math.min(e.gx,11);
-      if(e.grand)e.gx=Math.max(e.gx,17.5);
+      if(!e.enemy&&e.range>3.4&&!e.grand)e.gx=Math.max(e.gx,19); /* tut47 ranged hold back, melee advances */
+      if(e.enemy&&e.range>3.4)e.gx=Math.min(e.gx,11); /* tut47 */
+      if(e.grand)e.gx=Math.max(e.gx,13.2); /* tut47 grand closes to adjacent */
       /* melee never enters target cell */
-      if(e.state==='attack'&&e.range<=2.4&&e.target&&e.target.hp>0){
+      if(e.state==='attack'&&e.range<=3.4&&e.target&&e.target.hp>0){ /* tut47 */
         if(!e.enemy)e.gx=Math.max(e.gx,e.target.gx+2.35);
         else e.gx=Math.min(e.gx,e.target.gx-2.35);
       }
@@ -5152,12 +5149,15 @@ cvDraw=function(){
     if(f.t<0)return;var k=Math.min(1,f.t/f.dur);
     if(f.type==='cells'){
       c.globalCompositeOperation='source-over';c.globalAlpha=Math.sin(Math.PI*Math.min(1,k))*.55;
-      f.cells.forEach(function(cell){
-        var gx0=cell.cx*2.5-1.25,gx1=cell.cx*2.5+1.25,gy0=cell.cy*5-2.5,gy1=cell.cy*5+2.5;
-        var p1=grid45(gx0,gy0),p2=grid45(gx1,gy0),p3=grid45(gx1,gy1),p4=grid45(gx0,gy1);
-        c.fillStyle=f.col;c.strokeStyle='rgba(255,246,229,.85)';c.lineWidth=3;
-        c.beginPath();c.moveTo(p1.x,p1.y);c.lineTo(p2.x,p2.y);c.lineTo(p3.x,p3.y);c.lineTo(p4.x,p4.y);
-        c.closePath();c.fill();c.stroke();
+      f.cells.forEach(function(cell){ /* tut47 foot half-cell magic circle, no big rectangle */
+        var p=grid45(cell.cx*2.5,cell.cy*5);
+        c.save();c.translate(p.x,p.y+8);c.scale(1,.42);c.rotate(CV.t*1.6);
+        c.fillStyle=f.col;c.beginPath();c.arc(0,0,58,0,6.29);c.fill();
+        c.strokeStyle='rgba(255,246,229,.9)';c.lineWidth=4;c.beginPath();c.arc(0,0,58,0,6.29);c.stroke();
+        c.setLineDash([12,9]);c.lineWidth=3;c.beginPath();c.arc(0,0,44,0,6.29);c.stroke();c.setLineDash([]);
+        for(var q=0;q<6;q++){var a=q*Math.PI/3;c.fillStyle='rgba(255,246,229,.95)';
+          c.beginPath();c.arc(Math.cos(a)*58,Math.sin(a)*58,4,0,6.29);c.fill()}
+        c.restore();
       });c.globalCompositeOperation='lighter';
     }else if(f.type==='ring'||f.type==='sound'){
       var rings=f.type==='sound'?3:2;
@@ -5310,6 +5310,469 @@ window.__tut46={
       minPairPx:Math.round(minPx),sameCell:sameCell,labelOverlap:labelOverlap,
       fx:fx46.length,ghosts:ghosts46.length,deaths:deaths46.length};
   }};
+})();
+</script>
+
+<style>
+/* ===== tut47: unified weather cards, filled circle icons, layered ult, no rect highlight ===== */
+.wCard{background:linear-gradient(180deg,#fff8e2,#f3dfb8)!important;border:3px solid #5c3d2e!important;
+ color:#3b2619!important;text-shadow:none!important;border-radius:20px!important}
+.wCard .coverSlot{inset:4% 5% 31%!important;border-radius:14px!important;border:2.5px solid #5c3d2e;
+ background-size:cover!important;background-position:center!important;box-shadow:inset 0 0 0 2px rgba(255,248,226,.65)}
+.wCard[data-w="熾陽"] .coverSlot{border-color:#e05a2b}.wCard[data-w="甘霖"] .coverSlot{border-color:#2d7fb8}
+.wCard[data-w="月霧"] .coverSlot{border-color:#7d6bc4}
+.wCard .wCircle{width:9.5cqh!important;height:9.5cqh!important;top:9%!important;object-fit:cover!important;
+ border-radius:50%!important;border:3px solid #fff6df;box-shadow:0 6px 14px rgba(62,38,18,.4)}
+.wCard small{color:#6e5038!important;opacity:1!important}
+.wCard::after{content:'';position:absolute;left:0;right:0;bottom:0;height:.9cqh;z-index:1}
+.wCard[data-w="熾陽"]::after{background:#e05a2b}.wCard[data-w="甘霖"]::after{background:#2d7fb8}
+.wCard[data-w="月霧"]::after{background:#7d6bc4}
+.wCard.seen{box-shadow:inset 0 0 0 3px #c88a2b!important}
+#weatherModal .wmCard{background:linear-gradient(180deg,#fff8e2,#f3dfb8)!important;border:3px solid #5c3d2e!important}
+/* circle weather icon fills the whole circle: no purple inner ring/padding */
+#hud .hudW{background:#2a1844!important}
+#hud .hudW .wCircle{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+ margin:0!important;border-radius:50%!important;object-fit:cover!important;z-index:1}
+#hud .hudW .wName{position:absolute!important;bottom:.45cqh;left:50%;transform:translateX(-50%);z-index:2;
+ background:rgba(42,24,68,.85);color:#fff6df;padding:.08cqh .75cqw;border-radius:999px;font-size:1.4cqh}
+#hud .hudW small{z-index:3!important}
+/* ult portrait layer on top of banner/toast/npc, name clear of portrait */
+#grandSlide{z-index:990!important;pointer-events:none!important;
+ background:radial-gradient(ellipse at 68% 45%,transparent 34%,rgba(10,6,18,.55) 92%)!important}
+#grandSlide img{left:70%!important}
+#grandSlide .ultName{left:25%!important;top:14%!important}
+#grandSlide .ultSub{left:25%!important;top:calc(14% + 8.6cqh)!important;transform:translateX(-50%);max-width:44cqw;text-align:center}
+#tut43Banner{z-index:940!important}#tut32WeatherToast{z-index:930!important}
+/* guardian rect highlight removed; foot magic circle drawn on canvas instead */
+#tut32Ring{display:none!important}#focusMark{display:none!important}
+/* ROUND banner then sun weather banner slides in (not a full-width bar over units) */
+#cutin{background:transparent!important;justify-content:flex-start!important;padding-top:9cqh!important}
+#cutin::after{display:none!important}
+#cutin #cutImg{max-height:38cqh!important;border-radius:20px!important}
+#cutin .banner{width:min(64cqw,1020px)!important;border-radius:999px!important;
+ padding:1.4cqh 3cqw!important;margin-top:1.6cqh;animation:tut47Slide .55s cubic-bezier(.22,1,.36,1)}
+#cutin.tut42weather{background:transparent!important;justify-content:flex-start!important;padding-top:8cqh!important}
+#cutin.tut42weather::after{display:none!important}
+#cutin.tut42weather #cutImg{max-height:40cqh!important;border-radius:20px!important}
+#cutin #cutSub{display:block!important;color:#ffe9b8}
+#cutin.tut37round #cutSub{display:none!important}
+#cutin.tut42weather .banner{width:min(64cqw,1020px)!important;border-radius:999px!important;
+ padding:1.4cqh 3cqw!important;margin-top:1.6cqh;animation:tut47Slide .55s cubic-bezier(.22,1,.36,1)}
+@keyframes tut47Slide{from{transform:translateX(46cqw);opacity:0}to{transform:translateX(0);opacity:1}}
+/* guardian telegraph overlay */
+#tut47Tele{position:absolute;left:50%;top:13cqh;transform:translateX(-50%);z-index:945;display:none;
+ align-items:center;gap:1.1cqw;padding:1.4cqh 2cqw;border-radius:24px;pointer-events:none;
+ background:linear-gradient(180deg,rgba(74,20,10,.96),rgba(42,16,8,.97));border:3px solid #ff8a5c;
+ box-shadow:0 0 0 3px rgba(255,90,60,.35),0 22px 54px rgba(0,0,0,.55);color:#fff6df;max-width:80cqw}
+#tut47Tele img{height:13cqh;width:auto;object-fit:contain;filter:drop-shadow(0 8px 14px rgba(0,0,0,.5))}
+#tut47Tele b{font-size:3.6cqh;letter-spacing:.06em;color:#ffd98a}
+#tut47Tele small{display:block;font-size:2cqh;font-weight:850;margin-top:.4cqh}
+#tut47Tele .bar{height:.9cqh;border-radius:999px;background:rgba(255,246,223,.25);margin-top:.9cqh;overflow:hidden}
+#tut47Tele .bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ffb03a,#ff5a3c);transform-origin:left}
+body.tut47lock .icon{cursor:default}
+#grandSlide.ultFx44 img{height:72cqh!important;left:73%!important;top:47%!important;
+ -webkit-mask-image:radial-gradient(ellipse 88% 88% at 52% 50%,#000 72%,transparent 98%)!important;
+ mask-image:radial-gradient(ellipse 88% 88% at 52% 50%,#000 72%,transparent 98%)!important}
+#grandSlide.ultFx44 .ultName{left:5%!important;top:15%!important}
+#grandSlide.ultFx44 .ultSub{left:5%!important;top:calc(15% + 9cqh)!important;transform:none!important;text-align:left;max-width:40cqw}
+</style>
+<script>
+/* ===== tut47: Lam 15:19+15:21 fixes (lock, weather cards, R1 tanks, cast freeze,
+   ult layering, guardian telegraph, focus clear, melee dash state machine,
+   worldDt/fxDt hitstop, black single orb, local overlap, part-simulation) ===== */
+(function(){
+'use strict';
+var MELEE={cow:1,orange:1,ragdoll:1,grand:1,shiba:1,chow:1,husky:1,corgi:1,golden:1};
+var SIZE47={grand:255,shiba:245,orange:212,cow:205,ragdoll:200,chow:205,golden:200,black:184,calico:178,white:176};
+var seq47=[];window.__tut47seq=seq47;
+var freezeUntil=0,lastFreezeAt=-99999,freezeInfo=null;
+var ghosts47=[],arcs47=[],teleUntil=0,lastStep47=null;
+function size47(e){return SIZE47[e.pid]||(e.back?172:188)}
+function sync47(e){var p=grid45(e.gx,e.gy);e.x=p.x;e.y=p.y;e.homeY=p.y}
+function alive47(){return (CV.ents||[]).filter(function(e){return e.hp>0})}
+
+/* ---------- 1. tutorial lock: no swap drag, no hover card ---------- */
+window.isTutorialLock=function(){return !free};
+document.addEventListener('dragstart',function(e){
+  if(free)return;var ic=e.target.closest&&e.target.closest('.icon');if(!ic)return;
+  if(ic.id==='grandIcon'&&step===2)return; /* grand placement still drags */
+  e.preventDefault();e.stopPropagation();
+},true);
+document.addEventListener('mouseover',function(e){
+  if(free)return;var ic=e.target.closest&&e.target.closest('.icon');if(!ic)return;
+  e.stopPropagation();var tip=document.getElementById('iconTip');if(tip)tip.style.display='none';
+},true);
+var prevPlace47=place;
+place=function(id,cell){
+  if(!free){guide('教學鎖陣：陣容已固定','前排坦克・中排輸出・後排治療，唔使換位；跟住發光步驟做');return}
+  return prevPlace47(id,cell);
+};
+setInterval(function(){
+  document.body.classList.toggle('tut47lock',!free);
+  document.querySelectorAll('.icon').forEach(function(ic){
+    ic.draggable=free||(ic.id==='grandIcon'&&step===2);
+    if(!free&&ic.title)ic.removeAttribute('title');
+  });
+  if(step===15&&!free){ /* swap teaching removed: locked preset, straight to grand */
+    step=2;window._sel=null;seq47.push('lockSkipSwap15');
+    document.querySelectorAll('.grandSlot').forEach(function(el){el.classList.add('tutFocus')});
+    var gi=document.getElementById('grandIcon');if(gi)gi.classList.add('tutFocus');
+    guide('教學鎖陣：武將陣容已固定','前排坦克・中排輸出・後排治療；拖左邊發光熾陽將軍入邊位');
+  }
+  /* weather modal accent follows theme, frame/paper unified */
+  var modal=document.getElementById('weatherModal');
+  if(modal&&modal.style.display==='flex'){
+    var h2=modal.querySelector('h2'),card=modal.querySelector('.wmCard');
+    var col={'熾陽':'#e05a2b','甘霖':'#2d7fb8','月霧':'#7d6bc4'}[h2?h2.textContent:''];
+    if(card&&col)card.style.borderTop='10px solid '+col;
+  }
+  /* guardian telegraph overlay on step40 / step55 entry */
+  if(step!==lastStep47){
+    if(step===40)showTele47(3200);
+    if(step===55)showTele47(2600);
+    lastStep47=step;
+  }
+  if(teleUntil&&Date.now()>teleUntil)hideTele47();
+  /* castFreeze watchdog: never soft-lock */
+  if(freezeUntil&&performance.now()>freezeUntil+600){freezeUntil=0;freezeInfo=null;seq47.push('castFreezeWatchdog')}
+},60);
+
+/* ---------- guardian telegraph overlay (portrait + warning + target hint) ---------- */
+var tele=document.createElement('div');tele.id='tut47Tele';
+tele.innerHTML='<img alt=""><div><b>⚠ 守護神大技預告</b><small></small><div class="bar"><i></i></div></div>';
+(document.getElementById('app')||document.body).appendChild(tele);
+function showTele47(ms){
+  var g=alive47().find(function(e){return e.enemy&&e.id==='e0'})||alive47().find(function(e){return e.enemy});
+  var img=tele.querySelector('img');if(g&&g.img)img.src=g.img.src;
+  tele.querySelector('small').textContent=(g?g.name:'守護神')+'蓄力中・目標：全隊將受重擊・儲25神力自己轉月霧回復';
+  tele.style.display='flex';teleUntil=Date.now()+ms;seq47.push('telegraph:'+(g?g.name:''));
+  var bar=tele.querySelector('.bar i');
+  bar.animate([{transform:'scaleX(1)'},{transform:'scaleX(0)'}],{duration:ms,easing:'linear',fill:'forwards'});
+  tele.animate([{transform:'translateX(-50%) translateY(-3cqh)',opacity:0},
+    {transform:'translateX(-50%) translateY(0)',opacity:1}],{duration:420,easing:'cubic-bezier(.22,1,.36,1)'});
+}
+function hideTele47(){tele.style.display='none';teleUntil=0}
+
+/* ---------- 3. banner sequence record: ROUND 1 -> sun weather banner ---------- */
+var prevCutin47=cutin;
+cutin=function(t,sub,cb,img){
+  var title=String(t).trim();
+  if(/^ROUND\s*\d+$/.test(title))seq47.push('banner:'+title);
+  if(title==='熾陽'||(sub&&sub.indexOf('初始天氣')>=0))seq47.push('banner:熾陽天氣');
+  return prevCutin47(t,sub,cb,img);
+};
+
+/* ---------- 4. cast freeze: cloud portrait + skill name, world stops, fx runs ---------- */
+var prevCloud47=cloudPop;
+cloudPop=function(unitEl,portraitId,skillName){
+  var r=prevCloud47(unitEl,portraitId,skillName);
+  try{var cl=CV.clouds&&CV.clouds[CV.clouds.length-1];if(cl)cl.y-=72}catch(_){} /* cloud clear of nameplate */
+  try{
+    var e=(typeof unitEl==='string')?CV.ents.find(function(x){return x.id===unitEl}):null;
+    var isSkill=e&&!e.enemy&&!e.grand&&(e.castT>0.2||skillName==='金球滾襲');
+    var gs=document.getElementById('grandSlide');
+    if(isSkill&&CV.combatActive&&performance.now()-lastFreezeAt>5200&&
+       [4,41,42,51,53].indexOf(step)<0&&!(gs&&gs.style.display==='block')){
+      lastFreezeAt=performance.now();freezeUntil=lastFreezeAt+780;
+      freezeInfo={pid:e.pid,skill:skillName,at:lastFreezeAt};
+      seq47.push('castFreeze:'+e.pid+':'+skillName);
+      setTimeout(function(){if(freezeUntil&&performance.now()>=freezeUntil-30){
+        freezeUntil=0;freezeInfo=null;seq47.push('castFreezeEnd')}},900); /* watchdog */
+    }
+  }catch(_){}
+  return r;
+};
+
+/* ---------- 追加1. worldDt/fxDt: hitstop+castFreeze freeze world, fx keeps moving ---------- */
+function advanceFx47(x){
+  if(x<=0)return;
+  CV.slashes=(CV.slashes||[]).filter(function(s){s.life-=x;return s.life>0});
+  CV.parts=(CV.parts||[]).filter(function(p){p.life-=x;p.x+=p.vx*x;p.y+=p.vy*x;p.vy+=520*x;return p.life>0});
+  CV.nums=(CV.nums||[]).filter(function(n){n.life-=x;return n.life>0});
+  (CV.skyFire||[]).forEach(function(m){m.t+=x});
+  if(CV.shake>0)CV.shake=Math.max(0,CV.shake-x*18);
+  arcs47=arcs47.filter(function(a){a.t+=x;return a.t<a.dur});
+}
+var prevUpdate47=cvUpdate;
+cvUpdate=function(dt){
+  var now=performance.now(),r;
+  if(freezeUntil&&now<freezeUntil){
+    r=prevUpdate47(dt*0.02); /* worldDt ~0: units/AI frozen */
+    advanceFx47(dt);         /* fxDt full: arcs/sparks/shake/numbers keep moving */
+    post47(dt*0.02);return r;
+  }
+  if(freezeUntil&&now>=freezeUntil){freezeUntil=0;freezeInfo=null;seq47.push('castFreezeEnd')}
+  r=prevUpdate47(dt);
+  if(CV.hitstop>0)advanceFx47(dt*0.9); /* hitstop 60ms: world slowed inside, fx compensated */
+  post47(dt);
+  return r;
+};
+
+/* ---------- 追加2/3 + 6. melee state machine, black orb, focus clear ---------- */
+function post47(dt){
+  if(!CV.ents)return;
+  if(CV.focusId){
+    var f=CV.ents.find(function(e){return e.id===CV.focusId&&e.hp>0});
+    if(!f){CV.focusId=null;seq47.push('focusCleared')} /* clear only, never auto-switch */
+  }
+  var combat=CV.combatActive&&!CV.paused;
+  CV.ents.forEach(function(e){
+    if(e.hp<=0)return;
+    if(e.pid==='black'&&!e.enemy){ /* single source held orb + back row, never midline */
+      var flying=CV.yarnBalls&&CV.yarnBalls.some(function(b){return b.ent===e});
+      e.heldOrbVisible=!flying;
+      if(e.gx<20){e.gx=20;sync47(e)}
+    }
+    if(!combat||!MELEE[e.pid])return;
+    if(e.enemy)e.range=3.2;
+    if(e.state==='attack'&&e.target&&e.target.hp>0){
+      var t=e.target;
+      if(!e.__dash47){
+        e.__dash47=true;
+        e.homeSlot47={gx:(e.atkFromGx!=null?e.atkFromGx:e.gx),gy:(e.atkFromGy!=null?e.atkFromGy:e.gy)};
+        seq47.push('dash:'+e.pid);
+      }
+      if(e.st<0.27){ /* dash to adjacent cell of target; recover to homeSlot */
+        e.atkToGx=t.gx+(e.enemy?-2.35:2.35);e.atkToGy=t.gy;
+        e.atkFromGx=e.homeSlot47.gx;e.atkFromGy=e.homeSlot47.gy;
+      }
+      e.phase47=e.st<0.16?'ANTICIPATION':e.st<0.26?'DASH':e.st<0.34?'IMPACT':'RECOVER';
+      if(e.phase47==='DASH'){
+        e.__ghostT47=(e.__ghostT47||0)+dt;
+        if(e.__ghostT47>=0.045){e.__ghostT47=0;
+          var mine=ghosts47.filter(function(g){return g.ent===e});
+          if(mine.length>=4)ghosts47.splice(ghosts47.indexOf(mine[0]),1); /* max 4 ghosts */
+          ghosts47.push({ent:e,img:e.img,x:e.x,y:e.y||e.homeY,h:size47(e),a:.42});
+        }
+      }
+    }else{
+      if(e.__dash47){e.__dash47=false;e.phase47='IDLE'}
+      if(e.state==='walk'||e.state==='idle'){
+        var foes=CV.ents.filter(function(x){return x.enemy!==e.enemy&&x.hp>0&&!x.grand});
+        if(!e.enemy&&CV.focusId){var ff=foes.find(function(x){return x.id===CV.focusId});if(ff)foes=[ff]}
+        if(e.enemy){var tanks=foes.filter(function(x){return x.pid==='cow'||x.pid==='orange'});
+          if(tanks.length)foes=tanks}
+        foes.sort(function(a,b){return ((a.gx-e.gx)*(a.gx-e.gx)+(a.gy-e.gy)*(a.gy-e.gy))-
+          ((b.gx-e.gx)*(b.gx-e.gx)+(b.gy-e.gy)*(b.gy-e.gy))});
+        var foe=foes[0];if(!foe)return;
+        var dx=foe.gx-e.gx,dy=foe.gy-e.gy,dist=Math.hypot(dx,dy);
+        if(dist>3.18){
+          var sp=(e.grand?1.7:2.05)*dt,stepLen=Math.min(sp,dist-3.15);
+          var nx=e.gx+dx/dist*stepLen,ny=e.gy+dy/dist*stepLen*0.72;
+          var blocked=CV.ents.some(function(o){return o!==e&&o.hp>0&&o.enemy===e.enemy&&
+            Math.hypot((o.gx-nx)*49,(o.gy-ny)*40)<92}); /* one unit one cell */
+          if(!blocked){
+            var moved=Math.hypot((nx-e.gx)*49,(ny-e.gy)*40);
+            e.gx=nx;e.gy=ny;e.state='walk';sync47(e);
+            e.phase=(e.phase||0)+moved*0.012; /* walk cadence bound to real speed, no skating */
+          }
+        }
+      }
+    }
+  });
+  ghosts47=ghosts47.filter(function(g){g.a-=dt*1.5;return g.a>0});
+}
+
+/* ---------- 7. hit feel + R1 tank/low-output (skill numbers untouched) ---------- */
+var prevHit47=cvHit;
+cvHit=function(target,type,crit,attacker){
+  var hpBefore=target?target.hp:0;
+  var r=prevHit47(target,type,crit,attacker);
+  try{
+    if(target&&type!=='heal'&&type!=='shield'){
+      CV.hitstop=Math.max(CV.hitstop||0,.06); /* 60ms hitstop */
+      target.flash=Math.max(target.flash||0,.07); /* flash white */
+      arcs47.push({x:target.x,y:(target.y||target.homeY)-95,t:0,dur:.30,
+        dir:target.enemy?-1:1,col:target.enemy?'#ffb03a':'#ff8a7a'}); /* 3-layer arc */
+      target.gx=Math.max(.6,Math.min(28.6,target.gx+(target.enemy?-0.16:0.16))); /* knockback */
+      sync47(target);
+      var dmg=hpBefore-target.hp;
+      if(dmg>0&&(step===35||step===4)){ /* R1: shield tanks, low output, ult still clears */
+        if(target.enemy){target.hp=Math.min(100,target.hp+dmg*0.85);if(step===35&&target.hp<25)target.hp=25} /* tut47 tank holds until ult */
+        else target.hp=Math.min(100,target.hp+dmg*0.55);
+      }
+      if(CV.focusId===target.id&&target.hp<=0)CV.focusId=null;
+    }
+  }catch(_){}
+  return r;
+};
+
+/* ---------- 5. ult layering: portrait slide, 0.5s hold, fade, fx is the star ---------- */
+var prevGrandUlt47=grandUlt;
+grandUlt=function(name,sub,cb){
+  try{
+    ['tut43Banner','tut32WeatherToast','cutin'].forEach(function(id){
+      var el=document.getElementById(id);if(el)el.style.display='none'});
+    if(CV.clouds)CV.clouds=[];
+    seq47.push('grandUlt:'+name);
+  }catch(_){}
+  var r=prevGrandUlt47(name,sub,cb);
+  if(name==='天火降臨'){
+    setTimeout(function(){
+      var gi=document.getElementById('grandImg'),un=document.getElementById('ultName');
+      if(gi)gi.animate([
+        {transform:'translate(30%,-50%)',opacity:0},
+        {transform:'translate(-50%,-50%)',opacity:1,offset:.18},
+        {transform:'translate(-50%,-50%)',opacity:1,offset:.68},
+        {transform:'translate(-72%,-50%)',opacity:0}],
+        {duration:1000,easing:'cubic-bezier(.22,1,.36,1)',fill:'forwards'});
+      if(un)un.animate([
+        {transform:'translateX(-4cqw) skewX(-8deg)',opacity:0},
+        {transform:'skewX(-8deg)',opacity:1,offset:.22},
+        {transform:'skewX(-8deg)',opacity:1,offset:.72},
+        {transform:'translateX(-2cqw) skewX(-8deg)',opacity:0}],
+        {duration:1000,fill:'forwards'});
+    },30);
+  }
+  return r;
+};
+
+/* ---------- 追加4. local overlap draw: ghosts/arcs/shield front, labels+lock on top ---------- */
+var prevDraw47=cvDraw;
+cvDraw=function(){
+  var r=prevDraw47();
+  try{
+    var c=CV.ctx;if(!c)return r;
+    /* dash ghosts (max 4 per unit) */
+    ghosts47.forEach(function(g){
+      if(!g.img||!g.img.naturalWidth)return;
+      var w=g.h*g.img.naturalWidth/g.img.naturalHeight;
+      c.save();c.globalAlpha=Math.max(0,g.a);c.filter='brightness(1.7) saturate(.35)';
+      c.drawImage(g.img,g.x-w/2,g.y-g.h*.94,w,g.h);c.restore();
+    });
+    /* shield front arc: local interleave in front of standee, not full dome over labels */
+    alive47().forEach(function(e){
+      if(!e.shield)return;
+      c.save();c.globalCompositeOperation='lighter';
+      c.strokeStyle='rgba(92,200,255,.75)';c.lineWidth=5;
+      c.beginPath();c.ellipse(e.x,(e.y||e.homeY)-88,74,96,0,Math.PI*0.08,Math.PI*0.92);c.stroke();
+      c.strokeStyle='rgba(220,245,255,.55)';c.lineWidth=2.5;
+      c.beginPath();c.ellipse(e.x,(e.y||e.homeY)-88,64,86,0,Math.PI*0.12,Math.PI*0.88);c.stroke();
+      c.restore();
+    });
+    /* 3-layer slash arcs */
+    c.save();c.globalCompositeOperation='lighter';c.lineCap='round';
+    arcs47.forEach(function(a){
+      var k=Math.min(1,a.t/a.dur),alpha=Math.sin(Math.PI*k);
+      [[a.col,30,.5],['#fff3b0',17,.85],['#ffffff',7,1]].forEach(function(L){
+        c.save();c.globalAlpha=alpha*L[2];c.strokeStyle=L[0];c.lineWidth=L[1]*(1-k*.5);
+        c.beginPath();
+        c.moveTo(a.x-92*a.dir,a.y+62);
+        c.quadraticCurveTo(a.x,a.y-118,a.x+102*a.dir,a.y-38);
+        c.stroke();c.restore();
+      });
+    });
+    c.restore();
+    /* focus foot half-cell magic circle + guardian telegraph ring */
+    function footRing(e,col,R){
+      c.save();c.translate(e.x,(e.y||e.homeY)+8);c.scale(1,.42);c.rotate(CV.t*1.8);
+      c.strokeStyle=col;c.lineWidth=5;c.beginPath();c.arc(0,0,R,0,6.29);c.stroke();
+      c.setLineDash([13,9]);c.lineWidth=3.5;c.beginPath();c.arc(0,0,R*.76,0,6.29);c.stroke();
+      c.setLineDash([]);c.fillStyle=col;
+      for(var q=0;q<6;q++){var an=q*Math.PI/3;c.beginPath();
+        c.arc(Math.cos(an)*R,Math.sin(an)*R,4.5,0,6.29);c.fill()}
+      c.restore();
+    }
+    if(CV.focusId){
+      var fe=CV.ents.find(function(e){return e.id===CV.focusId&&e.hp>0});
+      if(fe)footRing(fe,'rgba(255,211,77,.95)',58);
+    }
+    if(teleUntil&&Date.now()<teleUntil){
+      var ge=alive47().find(function(e){return e.enemy&&e.id==='e0'});
+      if(ge)footRing(ge,'rgba(255,90,60,.95)',72);
+    }
+    /* nameplates + hp + lock marker redrawn on very top layer */
+    alive47().forEach(function(e){
+      var ny=(e.y||e.homeY)-(size47(e)+16)+(e.labelDy||0);
+      c.save();c.font='900 20px Huninn,"Zen Maru Gothic",sans-serif';c.textAlign='center';
+      c.lineWidth=5;c.strokeStyle='rgba(59,38,25,.92)';c.fillStyle='#fff';
+      c.strokeText(e.name,e.x,ny);c.fillText(e.name,e.x,ny);
+      c.fillStyle='rgba(30,18,8,.82)';c.beginPath();c.roundRect(e.x-48,ny+7,96,11,5);c.fill();
+      c.fillStyle=e.enemy?'#d64545':'#4cb963';c.beginPath();
+      c.roundRect(e.x-46,ny+9,92*Math.max(0,Math.min(100,e.hp))/100,7,3);c.fill();
+      if(e.shield){c.strokeStyle='#5cc8ff';c.lineWidth=3;c.beginPath();
+        c.roundRect(e.x-50,ny+5,100,15,6);c.stroke()}
+      if(CV.focusId===e.id){
+        c.fillStyle='#ffd34d';c.strokeStyle='rgba(59,38,25,.92)';c.lineWidth=4;
+        c.beginPath();c.moveTo(e.x-13,ny-34);c.lineTo(e.x+13,ny-34);c.lineTo(e.x,ny-14);
+        c.closePath();c.fill();c.stroke();
+      }
+      c.restore();
+    });
+  }catch(err){if(window.console)console.warn('tut47 draw',err)}
+  return r;
+};
+
+/* ---------- shot hooks tut47* + state ---------- */
+window.__tut47={
+  tele:function(ms){showTele47(ms||3200)},
+  state:function(){
+    var black=CV.ents.find(function(e){return e.pid==='black'&&!e.enemy});
+    return{step:step,divine:divine,weather:weather,focus:CV.focusId||null,
+      freeze:freezeInfo?{pid:freezeInfo.pid,skill:freezeInfo.skill}:null,
+      seq:seq47.slice(),lock:!free,
+      heldOrbVisible:black?black.heldOrbVisible:null,
+      blackGx:black?+black.gx.toFixed(2):null,
+      ghosts:ghosts47.length,
+      ents:alive47().map(function(e){return{pid:e.pid,name:e.name,enemy:!!e.enemy,
+        hp:Math.round(e.hp),gx:+e.gx.toFixed(2),gy:+e.gy.toFixed(2),
+        homeGx:e.homeGx,state:e.state,phase:e.phase47||null,range:e.range}})};
+  }};
+var shot47=new URLSearchParams(location.search).get('shot');
+if(shot47&&shot47.indexOf('tut47')===0&&shot47!=='tut47lock'&&shot47!=='tut47wcards'&&
+   typeof startBattle==='function'){
+  var intro47=document.getElementById('introOverlay');if(intro47)intro47.style.display='none';
+  step=3;
+  try{placeGrand('sun',document.querySelector('.grandSlot[data-grand="top"]'))}catch(_){}
+  step=3;
+  startBattle().then(function(){setTimeout(function(){
+    ['cutin','grandSlide','npcGuide','tut32WeatherToast','tut43Banner'].forEach(function(id){
+      var el=document.getElementById(id);if(el)el.style.display='none'});
+    var hud=document.getElementById('hud');if(hud)hud.style.display='grid';
+    var bs=document.getElementById('battleStatus');if(bs)bs.style.display='flex';
+    if(window.BattleIntroFlow){BattleIntroFlow.isIntroFreeze=false;BattleIntroFlow.started=true}
+    document.body.classList.add('tut37live');
+    CV.paused=false;CV.combatActive=false;step=44;CV.banner=null;
+    CV.ents.forEach(function(e){e.state='idle';e.st=0;e.hp=100;e.gx=e.homeGx;e.gy=e.homeGy;sync47(e)});
+    function ally(pid){return CV.ents.find(function(a){return a.pid===pid&&!a.enemy})}
+    function foe0(){return CV.ents.find(function(a){return a.enemy&&a.hp>0})}
+    if(shot47==='tut47dash'||shot47==='tut47recover'){
+      var cow=ally('cow'),foe=foe0();
+      if(cow&&foe){cow.gx=foe.gx+4.4;cow.gy=foe.gy;sync47(cow);
+        cow.homeSlot47={gx:cow.gx,gy:cow.gy};
+        cow.state='attack';cow.st=.17;cow.target=foe;cow.hitDone=false;
+        cow.atkFromGx=cow.gx;cow.atkFromGy=cow.gy;
+        cow.atkToGx=foe.gx+2.35;cow.atkToGy=foe.gy;CV.combatActive=true;}
+    }else if(shot47==='tut47black'){
+      var blk=ally('black'),foe2=foe0();
+      if(blk&&foe2){CV.ents.forEach(function(e){e.cd=99});
+        blk.gx=22;blk.gy=14.5;sync47(blk);foe2=CV.ents.filter(function(e){return e.enemy})[2]||foe2;blk.state='idle';blk.st=0;blk.target=foe2;
+        blk.atkFromGx=blk.gx;blk.atkFromGy=blk.gy;blk.atkToGx=blk.gx;blk.atkToGy=blk.gy;
+        CV.yarnBalls=[{ent:blk,target:foe2,skill:false,t:.34,dur:.88,r:30,
+          sx:blk.x-54,sy:(blk.y||blk.homeY)-34,tx:foe2.x,ty:(foe2.y||foe2.homeY)-20,
+          hit:false,crit:false,trail:[],impactT:0,rot:0}];
+        CV.combatActive=true;}
+    }else if(shot47==='tut47cast'||shot47==='tut47cells'){
+      CV.combatActive=true;
+      setTimeout(function(){if(window.__tut46)__tut46.cast(shot47==='tut47cast'?'cow':'orange')},250);
+    }else if(shot47==='tut47ult'){
+      step=44;setDivine(50);
+      setTimeout(function(){grandUlt('天火降臨','熾陽將軍大技・全體200%魔法＋疊1層燃燒',
+        function(){damageAll(200)})},250);
+    }else if(shot47==='tut47tele'){
+      step=40;CV.combatActive=true;showTele47(6000);
+    }else if(shot47==='tut47focus'){
+      step=56;var foes=CV.ents.filter(function(e){return e.enemy});
+      if(foes[1]){CV.focusId=foes[1].id;
+        setTimeout(function(){foes[1].hp=0;CV.ents=CV.ents.filter(function(e){return e!==foes[1]})},400);}
+      CV.combatActive=true;
+    }
+    if(shot47!=='tut47ult')setInterval(function(){
+      ['cutin','grandSlide'].forEach(function(id){var el=document.getElementById(id);
+        if(el)el.style.display='none'})},120);
+    if(typeof cvDraw==='function')cvDraw();
+  },1000)});
+}
 })();
 </script>
 </body></html>
