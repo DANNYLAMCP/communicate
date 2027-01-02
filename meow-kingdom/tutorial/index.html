@@ -7455,4 +7455,457 @@ log54('tut54-ready');
 })();
 
 </script>
+<script>
+/* ===== tut57 原型 (Lam 2027-01-02 批准照規格試, 數值原型初版可調, 未 push) =====
+   戰場真格數 12深 x 5線 + 逐隻移動速度(格/秒).
+   邏輯座標: depth 0..11 (敵左我右), lane 0..4 (上至下).
+   內部 gx=depth*2.5, gy=lane*5, 令舊 cell46 (gx/2.5, gy/5) 技能格定義變真格.
+   舊層繼續負責傷害/技能/教學流程; 位置每幀由 tut57 接管 (save/restore around prev).
+   移速基準: 箱0.8 球1.0 爪1.2 棒1.4; 性格: 膽小+0.2 懶洋洋-0.2 其餘0.
+   擊退1格 / 擊飛2格+硬直1秒 (擊飛2格原型初版, 定版待試). 推到邊界停低, 撞牆無額外效果(原型).
+   射程跟正式表逐隻: 近戰1/2 遠戰2-4 (棒近戰2為主, 暹羅近戰1跟正式表; 遠戰4只黑鼠法師).
+   格線debug: 預設開淡格線+每格座標; 撳左上「格線」掣或按 G 開關; ?grid=0 預設關. */
+(function(){
+'use strict';
+var DEPTH=12,LANES=5,X0=170,DX=144,Y0=315,DY=128;
+var UNIT57={
+ tiger:{troop:'爪',sp:1.2,r:1},lihua:{troop:'爪',sp:1.4,r:1},calico:{troop:'爪',sp:1.2,r:2},
+ cow:{troop:'箱',sp:0.8,r:1},orange:{troop:'箱',sp:0.8,r:1},ragdoll:{troop:'箱',sp:0.6,r:1},
+ hairless:{troop:'球',sp:1.0,r:3},white:{troop:'球',sp:1.0,r:3},black:{troop:'球',sp:1.0,r:2},
+ siamese:{troop:'棒',sp:1.4,r:1},brit:{troop:'棒',sp:1.4,r:2},maine:{troop:'棒',sp:1.6,r:3},
+ shiba:{troop:'爪',sp:1.2,r:1},corgi:{troop:'棒',sp:1.4,r:2},husky:{troop:'爪',sp:1.2,r:1},
+ poodle:{troop:'球',sp:1.0,r:3},chow:{troop:'箱',sp:0.6,r:1},border:{troop:'棒',sp:1.4,r:2},
+ golden:{troop:'箱',sp:0.8,r:1},dachshund:{troop:'球',sp:1.2,r:3},
+ grand:{troop:'將軍',sp:1.0,r:3}};
+var seq57=[];window.__tut57seq=seq57;
+var rainUltUntil57=0;
+var prevGrandUlt57=grandUlt;
+grandUlt=function(name,sub,cb){
+  if(name==='洪流護城')rainUltUntil57=performance.now()+4000;
+  return prevGrandUlt57(name,sub,cb);
+};
+function log57(x){seq57.push(x);if(seq57.length>400)seq57.shift()}
+var gridOn57=new URLSearchParams(location.search).get('grid')!=='0';
+
+/* ---- pixel mapping: grid45(gx,gy) with gx=depth*2.5, gy=lane*5 ---- */
+grid45=function(gx,gy){return{x:X0+(gx/2.5)*DX,y:Y0+(gy/5)*DY}};
+function cellPx57(d,l){return{x:X0+d*DX,y:Y0+l*DY}}
+function sync57(e){
+  e.gx=e.d57*2.5;e.gy=e.l57*5;
+  e.homeGx=e.homeD57*2.5;e.homeGy=e.homeL57*5;
+  var p=cellPx57(e.d57,e.l57);
+  var ox=0,oy=0;
+  if(e.kb57&&e.kb57.kind==='fly')oy=-Math.sin(Math.PI*Math.min(1,e.kb57.t/e.kb57.dur))*46;
+  if(e.dash57)oy=-Math.sin(Math.PI*Math.min(1,e.dash57.t/e.dash57.dur))*(e.dash57.arc||18);
+  if(e.state==='attack'&&e.r57<=2&&e.atkDir57){
+    var t=e.st,k=0;
+    if(t<0.16)k=-0.16*Math.sin(t/0.16*Math.PI/2);
+    else if(t<0.26){var u=(t-0.16)/0.10;k=-0.16+0.72*u*u}
+    else if(t<0.58){var u2=(t-0.26)/0.32;k=0.56*(1-(1-Math.pow(1-u2,3)))}
+    ox=e.atkDir57.dx*k*DX;oy+=e.atkDir57.dy*k*DY;
+  }
+  e.x=p.x+ox;e.y=p.y+oy;e.homeY=p.y;
+  e.range=e.r57*2.5;
+}
+function clampCell57(d,l){return{d:Math.max(0,Math.min(DEPTH-1,d)),l:Math.max(0,Math.min(LANES-1,l))}}
+function alive57(){return (CV.ents||[]).filter(function(e){return e.hp>0&&e.d57!==undefined})}
+function cheb57(a,b){return Math.max(Math.abs(a.d57-b.d57),Math.abs(a.l57-b.l57))}
+function euclid57(a,b){return Math.hypot(a.d57-b.d57,a.l57-b.l57)}
+
+/* ---- assign home cells ---- */
+function assign57(e){
+  var u=UNIT57[e.pid]||{troop:'?',sp:1.0,r:1};
+  e.troop57=u.troop;e.sp57=u.sp;e.r57=u.r;e.speed=u.sp;
+  var home;
+  if(e.grand){
+    home={top:[6,2],bottom:[10,2],left:[8,4],right:[8,0]}[CV.grandSide]||[10,2];
+  }else if(!e.enemy){
+    var row=(e.formRow!==undefined?e.formRow:0),col=(e.formCol!==undefined?e.formCol:1);
+    home=[7+row,[3,2,1][col]]; /* front7 mid8 back9, rear 10-11 knockback space */
+  }else{
+    var d=e.homeGx>=7?4:(e.homeGx>=5?3:2); /* front4 mid3 back2, rear 0-1 */
+    var l=e.homeGy<=6?1:(e.homeGy<=12?2:3);
+    home=[d,l];
+  }
+  e.homeD57=home[0];e.homeL57=home[1];
+  e.d57=home[0]+(e.enemy?-1.2:1.2);e.l57=home[1];
+  e.cd57=0.25+Math.random()*0.4;e.stun57=0;e.kb57=null;e.dash57=null;
+  e.blocked57=0;e.moving57=false;e.corgiCd57=6;e.chargeHitUntil57=0;
+  if(e.state!=='walkin')e.state='walkin';
+  sync57(e);
+  log57('assign:'+e.pid+'@'+home[0]+','+home[1]+' sp'+u.sp+' r'+u.r);
+}
+function remapAll57(){
+  (CV.ents||[]).forEach(assign57);
+  CV.cols=DEPTH;CV.rows=LANES;
+}
+var prevSpawn57=spawnEnemies;
+spawnEnemies=function(round){
+  var r=prevSpawn57(round);
+  (CV.ents||[]).filter(function(e){return e.enemy}).forEach(assign57);
+  if(round>1){ /* round reset: allies back to home cells (舊流程同樣 reset home) */
+    (CV.ents||[]).filter(function(e){return !e.enemy&&e.d57!==undefined}).forEach(function(e){
+      e.d57=e.homeD57;e.l57=e.homeL57;e.kb57=null;e.dash57=null;e.stun57=0;
+      if(e.hp>0){e.state='idle';e.st=0}sync57(e);
+    });
+  }
+  log57('spawnEnemies:'+round);
+  return r;
+};
+var prevStart57=startBattle;
+startBattle=async function(){
+  var r=await prevStart57();
+  remapAll57();
+  log57('startBattle remap 12x5');
+  if(typeof cvDraw==='function')cvDraw();
+  return r;
+};
+
+/* ---- knockback / launch: true cells, stop at boundary, no wall bonus (prototype) ---- */
+function knock57(target,cells,kind,attacker){
+  if(!target||target.hp<=0||target.d57===undefined)return 0;
+  if(target.pid==='cow'&&window.__tut54&&__tut54.state().cow&&__tut54.state().cow.berserk){
+    log57('kbBlockedBerserk:'+target.pid);return 0;
+  }
+  var dir=target.enemy?-1:1; /* pushed toward own back */
+  if(attacker&&attacker.d57!==undefined){
+    var dd=target.d57-attacker.d57;
+    if(Math.abs(dd)>0.01)dir=dd>0?1:-1;
+  }
+  var fromD=target.d57,fromL=target.l57;
+  var toD=Math.max(0,Math.min(DEPTH-1,Math.round(fromD)+dir*cells));
+  /* one unit one cell: if landing occupied, stop one cell short / sidestep lane */
+  var occupied=function(d,l){return alive57().some(function(o){
+    return o!==target&&Math.round(o.d57)===d&&Math.round(o.l57)===l})};
+  var toL=Math.round(fromL);
+  if(occupied(toD,toL)){
+    if(!occupied(toD,Math.max(0,toL-1)))toL=Math.max(0,toL-1);
+    else if(!occupied(toD,Math.min(LANES-1,toL+1)))toL=Math.min(LANES-1,toL+1);
+    else toD=Math.max(0,Math.min(DEPTH-1,toD-dir));
+  }
+  target.kb57={fromD:fromD,fromL:fromL,toD:toD,toL:toL,t:0,
+    dur:kind==='fly'?0.38:0.28,kind:kind};
+  target.state='idle';target.st=0;
+  log57((kind==='fly'?'擊飛':'擊退')+':'+target.pid+' '+fromD.toFixed(1)+'->'+toD+' lane'+toL+' by '+(attacker?attacker.pid:'poll'));
+  return Math.abs(toD-fromD);
+}
+var prevHit57=cvHit;
+cvHit=function(target,type,crit,attacker){
+  var r=prevHit57(target,type,crit,attacker);
+  try{
+    if(target&&target.hp>0&&(type==='knock'||type==='擊退'||type==='擊飛')&&attacker&&!attacker.__suppressKb57){
+      if(attacker.pid==='cow'&&performance.now()<attacker.chargeHitUntil57)
+        knock57(target,2,'fly',attacker); /* 紙箱衝鋒周邊擊飛2格 */
+      else if(type==='擊飛')knock57(target,2,'fly',attacker);
+      else knock57(target,1,'push',attacker); /* 柴犬衝鋒/二哈橫掃等擊退1格 */
+    }
+  }catch(_){}
+  return r;
+};
+
+/* ---- target selection: focus first, else nearest (Chebyshev, then euclid) ---- */
+function target57(e){
+  var foes=alive57().filter(function(x){return x.enemy!==e.enemy&&!x.grand});
+  if(!foes.length)return null;
+  if(!e.enemy&&CV.focusId){
+    var f=foes.find(function(x){return x.id===CV.focusId});
+    if(f)return f;
+  }
+  foes.sort(function(a,b){
+    return (cheb57(e,a)-cheb57(e,b))||(euclid57(e,a)-euclid57(e,b));
+  });
+  return foes[0];
+}
+function blockedAt57(e,nd,nl,foe){
+  if(nd<0||nd>DEPTH-1||nl<0||nl>LANES-1)return true;
+  return alive57().some(function(o){
+    if(o===e)return false;
+    if(Math.round(o.d57)===Math.round(nd)&&Math.round(o.l57)===Math.round(nl))return true;
+    return Math.hypot(o.d57-nd,o.l57-nl)<0.72;
+  });
+}
+function startAttack57(e,foe){
+  e.state='attack';e.st=0;e.hitDone=false;e.target=foe;
+  e.cd57=e.r57<=2?1.35:1.7; /* 沿用舊普攻節奏, 唔改傷害節奏 */
+  e.fxType=e.enemy?'knock':(e.grand?'burn':
+    ({cow:'knock',orange:'shield',ragdoll:'heal',calico:'bleed',black:'knock',white:'water'}[e.pid]||'burn'));
+  e.crit=Math.random()<0.22;
+  e.atkFromGx=e.gx;e.atkFromGy=e.gy;
+  e.atkToGx=foe.gx+(e.enemy?-2.5:2.5);e.atkToGy=foe.gy;
+  var dd=foe.d57-e.d57,dl=foe.l57-e.l57,dist=Math.hypot(dd,dl)||1;
+  e.atkDir57={dx:dd/dist,dy:dl/dist};
+  e.moving57=false;
+  if(!e.enemy&&e.pid!=='cow'&&Math.random()<0.45&&typeof cloudPop==='function'){
+    try{cloudPop(e.id,e.grand?'sun':e.pid,e.grand?'烈焰衝鋒':
+      ({cow:'紙箱衝鋒',orange:'盾壁',ragdoll:'夢鄉治療',calico:'飛刀回春',black:'金球滾襲',white:'月華結界'}[e.pid]||'技能'))}catch(_){}
+  }
+  log57('attack:'+e.pid+'->'+foe.pid+' cheb'+cheb57(e,foe).toFixed(1));
+}
+/* cow charge intercept: landing = target front cell, stays there */
+function interceptCharge57(e){
+  if(!e.skillDash)return;
+  var foes=alive57().filter(function(x){return x.enemy});
+  var t=foes.sort(function(a,b){return euclid57(e,a)-euclid57(e,b)})[0];
+  e.skillDash=null;
+  if(!t)return;
+  var landD=Math.max(0,Math.min(DEPTH-1,Math.round(t.d57)+1)),landL=Math.round(t.l57);
+  var occupied=function(d,l){return alive57().some(function(o){
+    return o!==e&&Math.round(o.d57)===d&&Math.round(o.l57)===l})};
+  if(occupied(landD,landL)){
+    var opts=[[landD,landL-1],[landD,landL+1],[landD+1,landL],[landD+1,landL-1],[landD+1,landL+1]];
+    for(var i=0;i<opts.length;i++){
+      var d=opts[i][0],l=opts[i][1];
+      if(d>=0&&d<DEPTH&&l>=0&&l<LANES&&!occupied(d,l)){landD=d;landL=l;break}
+    }
+  }
+  e.dash57={fromD:e.d57,fromL:e.l57,toD:landD,toL:landL,t:0,dur:0.34,arc:26,charge:true};
+  e.homeD57=landD;e.homeL57=landL; /* 落點唔返原格 */
+  e.chargeHitUntil57=performance.now()+900;
+  e.state='walk';
+  log57('cowChargeLand:'+landD+','+landL);
+}
+/* corgi jump to back row (短腿突襲, 跟格數) */
+function corgiJump57(e){
+  var allies=alive57().filter(function(x){return !x.enemy&&!x.grand});
+  if(!allies.length)return;
+  allies.sort(function(a,b){return (b.d57-a.d57)||(euclid57(e,a)-euclid57(e,b))});
+  var t=allies[0];
+  var landD=Math.min(DEPTH-1,Math.round(t.d57)+1),landL=Math.round(t.l57);
+  var occupied=function(d,l){return alive57().some(function(o){
+    return o!==e&&Math.round(o.d57)===d&&Math.round(o.l57)===l})};
+  if(occupied(landD,landL)){
+    var opts=[[landD,landL-1],[landD,landL+1],[Math.round(t.d57),landL-1],[Math.round(t.d57),landL+1]];
+    for(var i=0;i<opts.length;i++){
+      var d=opts[i][0],l=opts[i][1];
+      if(d>=0&&d<DEPTH&&l>=0&&l<LANES&&!occupied(d,l)){landD=d;landL=l;break}
+    }
+  }
+  e.dash57={fromD:e.d57,fromL:e.l57,toD:landD,toL:landL,t:0,dur:0.45,arc:70,jumpTarget:t};
+  e.state='walk';
+  log57('corgiJump:'+landD+','+landL+' target:'+t.pid);
+}
+
+function moveUnit57(e,dt){
+  e.moving57=false;
+  if(e.hp<=0)return;
+  if(e.kb57){
+    var kb=e.kb57;kb.t+=dt;
+    var k=Math.min(1,kb.t/kb.dur),ease=1-Math.pow(1-k,2);
+    e.d57=kb.fromD+(kb.toD-kb.fromD)*ease;
+    e.l57=kb.fromL+(kb.toL-kb.fromL)*ease;
+    if(k>=1){
+      if(kb.kind==='fly')e.stun57=Math.max(e.stun57,1); /* 擊飛硬直1秒 */
+      e.kb57=null;
+    }
+    sync57(e);return;
+  }
+  if(e.dash57){
+    var ds=e.dash57;ds.t+=dt;
+    var k2=Math.min(1,ds.t/ds.dur),ease2=k2<0.5?2*k2*k2:1-Math.pow(-2*k2+2,2)/2;
+    e.d57=ds.fromD+(ds.toD-ds.fromD)*ease2;
+    e.l57=ds.fromL+(ds.toL-ds.fromL)*ease2;
+    e.moving57=true;
+    if(k2>=1){
+      var jt=ds.jumpTarget;e.dash57=null;e.state='idle';e.st=0;
+      if(jt&&jt.hp>0){e.__suppressKb57=true;try{cvHit(jt,'bleed',false,e)}finally{e.__suppressKb57=false}}
+    }
+    sync57(e);return;
+  }
+  if(e.state==='walkin'){
+    var dir=e.enemy?1:-1;
+    var entrySp=Math.max(1.2,e.sp57*1.8);
+    e.d57+=dir*entrySp*dt;e.moving57=true;
+    if((e.enemy&&e.d57>=e.homeD57)||(!e.enemy&&e.d57<=e.homeD57)){
+      e.d57=e.homeD57;e.state='idle';e.st=0;e.moving57=false;
+    }
+    sync57(e);return;
+  }
+  if(!CV.combatActive||CV.paused){sync57(e);return}
+  if(e.stun57>0){e.stun57=Math.max(0,e.stun57-dt);sync57(e);return}
+  if(e.stunT>0){e.stunT=Math.max(0,e.stunT-dt);sync57(e);return}
+  e.cd57-=dt;
+  if(e.state==='attack'){sync57(e);return} /* prev progresses attack/hit */
+  var foe=target57(e);
+  if(!foe){if(e.state!=='idle'){e.state='idle';e.st=0}sync57(e);return}
+  e.target=foe;
+  if(e.pid==='corgi'&&e.enemy){
+    e.corgiCd57-=dt;
+    if(e.corgiCd57<=0&&cheb57(e,foe)>e.r57){e.corgiCd57=10;corgiJump57(e);sync57(e);return}
+  }
+  var fleeing=e.fearT>0;
+  if(!fleeing&&cheb57(e,foe)<=e.r57+0.01){
+    e.blocked57=0;
+    if(e.cd57<=0)startAttack57(e,foe);
+    else if(e.state!=='idle'){e.state='idle';e.st=0}
+    sync57(e);return;
+  }
+  /* move toward target (or flee), true speed cells/sec, one per cell, no pass-through */
+  var aimL=Math.max(0,Math.min(LANES-1,foe.l57+(e.homeL57-2)*0.55)); /* keep lane spread */
+  var dd=(foe.d57-e.d57)*(fleeing?-1:1),dl=((fleeing?foe.l57:aimL)-e.l57)*(fleeing?-1:1);
+  var dist=Math.hypot(dd,dl)||1;
+  var step=e.sp57*dt;
+  var ux=dd/dist,uy=dl/dist;
+  var cands=[
+    [e.d57+ux*step,e.l57+uy*step],
+    [e.d57+Math.sign(dd)*step,e.l57],
+    [e.d57,e.l57+Math.sign(dl)*step],
+    [e.d57+Math.sign(dd)*step*0.7,e.l57+step*0.7],
+    [e.d57+Math.sign(dd)*step*0.7,e.l57-step*0.7],
+    [e.d57,e.l57+step],
+    [e.d57,e.l57-step]
+  ];
+  /* detour via top/bottom lane if blocked a while */
+  if(e.blocked57>1.2){
+    var detourLane=e.l57<=2?0:LANES-1;
+    cands.unshift([e.d57,e.l57+Math.sign(detourLane-e.l57)*step]);
+  }
+  var moved=false;
+  for(var i=0;i<cands.length;i++){
+    var nd=cands[i][0],nl=cands[i][1];
+    if(nd===e.d57&&nl===e.l57)continue;
+    if(blockedAt57(e,nd,nl,foe))continue;
+    e.d57=Math.max(0,Math.min(DEPTH-1,nd));
+    e.l57=Math.max(0,Math.min(LANES-1,nl));
+    moved=true;break;
+  }
+  if(moved){e.blocked57=0;e.state='walk';e.moving57=true}
+  else{e.blocked57+=dt;e.state='idle';e.st=0} /* 塞住等/繞線, 停低walk1 */
+  sync57(e);
+}
+
+/* ---- update wrap: old layers for damage/skills/flow, tut57 owns positions ---- */
+var prevUpdate57=cvUpdate;
+cvUpdate=function(dt){
+  var ents=(CV.ents||[]).filter(function(e){return e.d57!==undefined});
+  ents.forEach(function(e){
+    sync57(e);
+    e.cd=9; /* prev never auto-attacks; tut57 triggers by true range */
+    if(e.pid==='cow')interceptCharge57(e);
+    e.__gxBefore57=e.gx;e.__weakBefore57=e.weakT||0;
+  });
+  var r=prevUpdate57(dt);
+  var freeze=window.__tut47&&__tut47.state&&__tut47.state().freeze;
+  var mdt=freeze?dt*0.02:dt;
+  /* grand rain ult direct gx-1 in tut54 hits ALL enemies = 擊退1格;
+     require simultaneous push so old separation solvers cannot false-trigger */
+  var pushed57=(CV.ents||[]).filter(function(e){
+    return e.enemy&&e.hp>0&&e.d57!==undefined&&e.__gxBefore57!==undefined&&
+      e.gx<e.__gxBefore57-0.8&&!e.kb57});
+  var foeCount57=(CV.ents||[]).filter(function(e){return e.enemy&&e.hp>0}).length;
+  if(performance.now()<rainUltUntil57&&pushed57.length>=1){
+    pushed57.forEach(function(e){knock57(e,1,'push',null)});
+    rainUltUntil57=0;
+  }
+  (CV.ents||[]).forEach(function(e){
+    if(e.d57===undefined){if(e.hp>0)assign57(e);return}
+    /* black 金球滾襲 skill: weak applied + knock = 擊飛2格 */
+    if(e.enemy&&e.hp>0&&(e.weakT||0)>(e.__weakBefore57||0)+0.5&&!e.kb57)
+      knock57(e,2,'fly',null);
+    if(e.pid==='cow')interceptCharge57(e);
+    moveUnit57(e,mdt);
+    e.labelDy=76; /* plate near shrunk head, override old label tiers */ /* shrunk standee: plate back near head */
+  });
+  return r;
+};
+
+/* ---- draw: shrink standees/aura a bit, grid debug overlay ---- */
+var prevDrawStandee57=window.__drawStandee44;
+if(typeof prevDrawStandee57==='function'){
+  window.__drawStandee44=function(c,img,w,h,bakedWalk,baseH,e){
+    return prevDrawStandee57(c,img,w*0.68,h*0.68,bakedWalk,baseH,e);
+  };
+}
+var prevAura57=drawGroundAura;
+drawGroundAura=function(c,e){
+  if(!e||e.d57===undefined)return prevAura57(c,e);
+  c.save();c.translate(e.x,(e.y||e.homeY)+8);c.scale(0.62,0.62);
+  c.translate(-e.x,-((e.y||e.homeY)+8));
+  prevAura57(c,e);c.restore();
+};
+var prevDraw57=cvDraw;
+cvDraw=function(){
+  var r=prevDraw57();
+  try{
+    var c=CV.ctx;if(!c||!gridOn57)return r;
+    var battle=document.getElementById('battle');
+    if(!battle||battle.style.display!=='block')return r;
+    c.save();
+    c.strokeStyle='rgba(255,246,229,.20)';c.lineWidth=1.5;
+    for(var d=0;d<=DEPTH;d++){
+      var x=X0+(d-0.5)*DX;
+      c.beginPath();c.moveTo(x,Y0-0.5*DY);c.lineTo(x,Y0+(LANES-0.5)*DY);c.stroke();
+    }
+    for(var l=0;l<=LANES;l++){
+      var y=Y0+(l-0.5)*DY;
+      c.beginPath();c.moveTo(X0-0.5*DX,y);c.lineTo(X0+(DEPTH-0.5)*DX,y);c.stroke();
+    }
+    c.strokeStyle='rgba(231,190,106,.45)';c.lineWidth=2.5;
+    c.strokeRect(X0-0.5*DX,Y0-0.5*DY,DEPTH*DX,LANES*DY);
+    /* centre line */
+    c.strokeStyle='rgba(255,211,77,.35)';c.setLineDash([8,8]);
+    c.beginPath();c.moveTo(X0+5.5*DX,Y0-0.5*DY);c.lineTo(X0+5.5*DX,Y0+(LANES-0.5)*DY);c.stroke();
+    c.setLineDash([]);
+    c.font='700 15px Huninn,sans-serif';c.textAlign='left';
+    c.fillStyle='rgba(255,246,229,.62)';
+    for(var d2=0;d2<DEPTH;d2++)for(var l2=0;l2<LANES;l2++){
+      c.fillText(d2+','+l2,X0+(d2-0.5)*DX+6,Y0+(l2-0.5)*DY+20);
+    }
+    c.font='900 17px Huninn,sans-serif';c.fillStyle='rgba(255,233,184,.85)';
+    c.fillText('tut57 原型 12深×5線・移速格/秒・擊退1/擊飛2（初版可調）',X0-0.5*DX+8,Y0-0.5*DY-12);
+    c.restore();
+  }catch(_){}
+  return r;
+};
+/* grid toggle button + G key */
+var btn57=document.createElement('button');
+btn57.id='grid57Btn';btn57.type='button';
+btn57.textContent='格線:開';
+btn57.style.cssText='position:fixed;left:10px;top:64px;z-index:1200;background:rgba(42,24,68,.88);'+
+  'color:#ffe9b8;border:2px solid #e7be6a;border-radius:999px;padding:5px 14px;font-weight:900;'+
+  'font-size:15px;cursor:pointer;display:none';
+function toggleGrid57(){gridOn57=!gridOn57;btn57.textContent='格線:'+(gridOn57?'開':'關');
+  if(typeof cvDraw==='function')cvDraw()}
+/* no onclick: capture listener below is the single toggle path */
+/* tutorial spotlight capture-blocks clicks; same-node capture listener still runs */
+document.addEventListener('click',function(e){
+  if(e.target&&e.target.id==='grid57Btn')toggleGrid57();
+},true);
+document.body.appendChild(btn57);
+document.addEventListener('keydown',function(e){
+  if(e.key==='g'||e.key==='G')toggleGrid57();
+});
+setInterval(function(){
+  var battle=document.getElementById('battle');
+  btn57.style.display=(battle&&battle.style.display==='block')?'block':'none';
+},400);
+
+window.__tut57={
+  seq:seq57,
+  grid:function(on){if(on!==undefined){gridOn57=!!on;btn57.textContent='格線:'+(gridOn57?'開':'關')}return gridOn57},
+  sync:function(){(CV.ents||[]).forEach(function(e){if(e.d57!==undefined)sync57(e)})},
+  knock:function(pid,cells,kind){
+    var e=alive57().find(function(x){return x.pid===pid});
+    return e?knock57(e,cells||1,kind||'push',null):null;
+  },
+  setPos:function(pid,d,l){
+    var e=alive57().find(function(x){return x.pid===pid});
+    if(!e)return false;
+    e.d57=d;e.l57=l;e.kb57=null;e.dash57=null;e.state='idle';e.st=0;sync57(e);return true;
+  },
+  state:function(){
+    return{depth:DEPTH,lanes:LANES,grid:gridOn57,combat:CV.combatActive,step:(typeof step!=='undefined'?step:null),
+      ents:alive57().map(function(e){return{pid:e.pid,name:e.name,enemy:!!e.enemy,grand:!!e.grand,
+        troop:e.troop57,sp:e.sp57,range:e.r57,
+        d:+e.d57.toFixed(2),l:+e.l57.toFixed(2),
+        cell:[Math.round(e.d57),Math.round(e.l57)],
+        home:[e.homeD57,e.homeL57],state:e.state,hp:Math.round(e.hp),
+        moving:!!e.moving57,stun:+(e.stun57||0).toFixed(2),
+        target:e.target?e.target.pid:null}}),
+      seq:seq57.slice(-40)};
+  }
+};
+log57('tut57-ready');
+})();
+</script>
+
 </body></html>
