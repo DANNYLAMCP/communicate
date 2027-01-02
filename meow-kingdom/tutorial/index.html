@@ -7626,6 +7626,7 @@ function blockedAt57(e,nd,nl,foe){
 }
 function startAttack57(e,foe){
   e.state='attack';e.st=0;e.hitDone=false;e.target=foe;
+  e.__atkHome61={d:e.d57,l:e.l57}; /* tut61 攻擊前格快照 */
   e.cd57=e.r57<=2?1.35:1.7; /* 沿用舊普攻節奏, 唔改傷害節奏 */
   e.fxType=e.enemy?'knock':(e.grand?'burn':
     ({cow:'knock',orange:'shield',ragdoll:'heal',calico:'bleed',black:'knock',white:'water'}[e.pid]||'burn'));
@@ -7736,7 +7737,17 @@ function moveUnit57(e,dt){
   if(!fleeing&&cheb57(e,foe)<=e.r57+0.01){
     e.blocked57=0;
     if(e.cd57<=0)startAttack57(e,foe);
-    else if(e.state!=='idle'){e.state='idle';e.st=0}
+    else{
+      if(e.state!=='idle'){e.state='idle';e.st=0}
+      /* tut61 Gemini 阻尼回拉攻擊前格 (唔係 formation home) */
+      if(e.__atkHome61&&(e.r57||1)<=2&&!e.dash57&&!e.kb57){
+        var damp61=(1-Math.exp(-10*Math.min(dt||0.016,0.05)))*0.45;
+        e.d57+=(e.__atkHome61.d-e.d57)*damp61;
+        e.l57+=(e.__atkHome61.l-e.l57)*damp61;
+        if(Math.abs(e.__atkHome61.d-e.d57)<0.02)e.d57=e.__atkHome61.d;
+        if(Math.abs(e.__atkHome61.l-e.l57)<0.02)e.l57=e.__atkHome61.l;
+      }
+    }
     sync57(e);return;
   }
   /* move toward target (or flee), true speed cells/sec, one per cell, no pass-through */
@@ -8983,7 +8994,7 @@ cvUpdate=function(dt){
         e.hitDone=true; /* generic hit suppressed; projectile delivers it */
         var dist=Math.max(Math.abs(e.d57-e.target.d57),Math.abs(e.l57-e.target.l57));
         var dur=Math.max(0.35,Math.min(0.65,dist*0.16));
-        maine59.projectiles.push({x:e.x,y:e.y-84,target:e.target,
+        maine59.projectiles.push({x:e.x,y:e.y-84,sx:e.x,sy:e.y-84,tx:e.target.x,ty:e.target.y-84,target:e.target,
           fxType:e.fxType,crit:e.crit,t:0,dur:dur,seq:++maine59.atkSeq});
         maine59.log.push('windwaveLaunch:'+e.target.pid+' dist'+dist.toFixed(1)+
           ' dur'+dur.toFixed(2)+'@'+Math.round(now));
@@ -9031,7 +9042,7 @@ cvDraw=function(){
     c.save();
     maine59.projectiles.forEach(function(p){
       var k=Math.min(1,p.t/p.dur);
-      var tx=p.target?p.target.x:p.x,ty=p.target?(p.target.y-84):p.y;
+      var tx=(p.tx!==undefined?p.tx:(p.target?p.target.x:p.x)),ty=(p.ty!==undefined?p.ty:(p.target?(p.target.y-84):p.y));
       var x=p.x+(tx-p.x)*k,y=p.y+(ty-p.y)*k-Math.sin(k*Math.PI)*36;
       var img=maineImgs59.windwave;
       if(img&&img.complete)c.drawImage(img,x-62,y-31,124,62);
@@ -9482,6 +9493,8 @@ setWeather=function(w){
   try{
     if(CV.trans)CV.trans.dur=Math.min(CV.trans.dur||0.6,0.6); /* 總時長約0.6秒 */
     CV.banner=null; /* banner 同側邊天氣卡二揀一: 留側邊卡 */
+    S60.lastWeatherAt=Date.now(); /* tut61 Gemini 1a */
+    if(CV.ctx&&CV.ctx.canvas)CV.ctx.clearRect(0,0,CV.ctx.canvas.width,CV.ctx.canvas.height);
     if(CV.ambient&&CV.ambient.length>8)CV.ambient=CV.ambient.slice(-8);
   }catch(_){}
   return r;
@@ -9527,7 +9540,7 @@ function fxBudget60(dt){
     var cut=document.getElementById('tut49Cutin');
     if(cut&&getComputedStyle(cut).display!=='none'){
       if(!S60.cutinSince)S60.cutinSince=Date.now();
-      else if(Date.now()-S60.cutinSince>700){
+      else if(Date.now()-S60.cutinSince>1100){ /* tut61 Gemini 4b */
         cut.style.display='none';S60.cutinSince=0;
         if(typeof CV!=='undefined'&&!frozen60())CV.paused=false;
         log('cutinSideCardTimeoutHide');
@@ -9813,12 +9826,12 @@ window.__SUN60={"attack": "data:image/webp;base64,UklGRmpsAABXRUJQVlA4WAoAAAAQAA
     if(!cut.isConnected)(document.getElementById('app')||document.body).appendChild(cut);
     cut.classList.add('show60');cut.style.display='block';
     cut.animate([{transform:'translateX(46%)',opacity:0},
-      {transform:'translateX(0)',opacity:1,offset:.22},
-      {transform:'translateX(0)',opacity:1,offset:.78},
+      {transform:'translateX(0)',opacity:1,offset:.18},
+      {transform:'translateX(0)',opacity:1,offset:.82},
       {transform:'translateX(38%)',opacity:0}],
-      {duration:1250,easing:'cubic-bezier(.22,1,.36,1)',fill:'forwards'});
+      {duration:1100,easing:'cubic-bezier(.22,1,.36,1)',fill:'forwards'}); /* tut61 Gemini 4a */
     clearTimeout(cutTimer);
-    cutTimer=setTimeout(hideSunCut,1280);
+    cutTimer=setTimeout(hideSunCut,1150); /* tut61 Gemini 4a */
     log('sunUltCutin portraitV');
   }
   window.__sunCut60=showSunCut;
@@ -9896,6 +9909,604 @@ window.__SUN60={"attack": "data:image/webp;base64,UklGRmpsAABXRUJQVlA4WAoAAAAQAA
 })();
 
 log('tut60-ready');
+})();
+</script>
+
+<script>
+/* ===== tut61 (Lam 2027-01-02): Gemini P0 五項, 唔 push 等 Lam 批准 =====
+   1 天氣背景即時轉+色調, renderFrame 每幀 clearRect, 單位邏輯格
+     (d57,l57)->home 像素座標指數阻尼 1-exp(-12dt), <0.5px 吸附.
+   2 投射物起終點快照唔追死敵 (緬因風波原本 draw 追 target.x, 改快照;
+     fx43/黑貓毛球/天火隕石本身已快照, 逐幀核對), 近戰衝刺 offset
+     打完 lerp 返攻擊前格 (奶牛紙箱衝鋒落點唔返原格係正式規格, 例外),
+     死敵 alive=false 即清集火框/名牌 (名牌本身只畫 hp>0).
+   3 Cut-in 分工 (Lam 定版優先):
+     - 天氣/守護神預告/甘霖月霧大技橫額: 橫版置中 left0 right0
+       top19% height62%, object-fit contain 唔裁切, 獨立最頂層,
+       停留約1.05-1.15s 淡出, 期間暫停戰鬥邏輯.
+     - 熾陽天火降臨: 直版立繪右側滑入 (#sunCut60, tut60b 硬閘不變),
+       效果先行立繪後到, 唔改橫版置中, 唔停戰.
+   4 教學 wait-for-click: 提示節點 (4/41/42/43/51/52/53) worldDt=0
+     定格+高亮+指示條等玩家撳指定掣; 守護神預告 (40/55) 停住等撳
+     「下一步」先解除 (HP/神力/step 期間鎖定). 儲神力/自由節點
+     (35/40爆發後/44/45/50/54/55/56) 戰鬥繼續, 唔整爛已定流程
+     (直接拉熾陽/開頭3隻/刪換位步不變).
+   5 自組隊版面跟熾陽暖金風格, 未齊圖 (載入失敗) 保持名牌可讀.
+   唔改天氣/技能數值, 素材 Drive 已收貨版, 普攻特效預算維持 tut60. */
+(function(){
+'use strict';
+var log61=[];window.__tut61log=log61;
+function log(x){log61.push(x);if(log61.length>300)log61.shift()}
+var TINT61={'熾陽':'rgba(255,150,50,0.10)','甘霖':'rgba(60,140,255,0.15)',
+  '月霧':'rgba(130,100,255,0.17)'};
+var PROMPT61={4:'#grandUltBtn',41:'#wMoon',42:null,43:'#tut32Next',
+  51:'#wRain',52:'#wSun',53:'#grandUltBtn'};
+var S61={activeWeather:(typeof weather!=='undefined'?weather:'熾陽'),
+  cut:null,tele:null,ack:null,lastStep61:null,postTeleCapUntil:0,gateStep:null,gateSince:0,projSnap:0,deadCleared:[],
+  maxLag:0,weatherAt:0,bgFallback:[],freeStyle:false,waitLog:[]};
+window.__tut61={state:function(){
+  var box=document.getElementById('tut49Cutin');
+  var tele=document.getElementById('tut47Tele');
+  var sun=document.getElementById('sunCut60');
+  function rect(el){if(!el)return null;var r=el.getBoundingClientRect();
+    return{display:getComputedStyle(el).display,x:Math.round(r.x),y:Math.round(r.y),
+      w:Math.round(r.width),h:Math.round(r.height),
+      topPct:+(100*r.y/innerHeight).toFixed(1),hPct:+(100*r.height/innerHeight).toFixed(1)}}
+  return{step:(typeof step!=='undefined'?step:null),
+    weather:(typeof weather!=='undefined'?weather:null),
+    activeWeather:S61.activeWeather,
+    cvWeather:(typeof CV!=='undefined'?CV.weather:null),
+    auraWeather:(typeof CV!=='undefined'?CV.auraWeather:null),
+    trans:(typeof CV!=='undefined'&&CV.trans)?CV.trans.to:null,
+    bgKeys:(typeof CV!=='undefined'&&CV.bgImgs)?Object.keys(CV.bgImgs).map(function(k){
+      var im=CV.bgImgs[k];return k+':'+(im&&im.naturalWidth?im.naturalWidth+'x'+im.naturalHeight:'pending')}):[],
+    bgFallback:S61.bgFallback.slice(),
+    gate:{promptStep:S61.gateStep,ack:S61.ack?S61.ack.step:null,tele:!!S61.tele,
+      teleStep:S61.tele?S61.tele.step:null,cut:S61.cut?S61.cut.kind:null},
+    cutinRect:rect(box),teleRect:rect(tele),sunCutRect:rect(sun),
+    projSnap:S61.projSnap,deadCleared:S61.deadCleared.slice(),
+    maxLag:+S61.maxLag.toFixed(1),freeStyle:S61.freeStyle,
+    waitLog:S61.waitLog.slice(-12),log:log61.slice(-40)}}};
+
+/* ---------- CSS ---------- */
+var style61=document.createElement('style');
+style61.textContent=
+/* 3: 橫版置中 cut-in (天氣/預告/非熾陽大技), top19% height62% 唔裁切 */
+'#tut49Cutin{position:fixed!important;left:0!important;right:0!important;'+
+'top:19vh!important;height:62vh!important;width:auto!important;z-index:1200!important;'+
+'justify-content:center!important;align-items:center!important;background:transparent!important;'+
+'pointer-events:none!important;overflow:visible!important}'+
+'#tut49Cutin .wrap{width:100%!important;height:100%!important;margin:0!important;'+
+'overflow:visible!important;-webkit-mask-image:none!important;mask-image:none!important}'+
+'#tut49Cutin .bg50{display:none!important}'+
+'#tut49Cutin img:not(.bg50),#tut49Cutin img.wide50{position:absolute!important;'+
+'left:0!important;right:0!important;top:0!important;width:100%!important;height:100%!important;'+
+'max-width:100%!important;max-height:100%!important;object-fit:contain!important;'+
+'object-position:center!important;border:none!important;border-radius:0!important;'+
+'-webkit-mask-image:none!important;mask-image:none!important;margin:0 auto!important}'+
+'#tut49Cutin .name{left:3vw!important;bottom:9vh!important;font-size:max(18px,4.4vh)!important;'+
+'background:linear-gradient(90deg,rgba(122,36,16,.92),rgba(185,56,44,.92),rgba(122,36,16,.92))!important;'+
+'border:3px solid #ffd34d!important;border-radius:12px!important;padding:1vh 3vw!important}'+
+'#tut49Cutin .sub{left:3.4vw!important;bottom:3.5vh!important;font-size:max(12px,2vh)!important;'+
+'max-width:70vw!important;background:rgba(30,18,8,.72);border-radius:10px;padding:.6vh 1.2vw}'+
+/* 初始熾陽天氣橫額 (#cutin) 同樣置中定版 */
+'#cutin.tut42weather{left:0!important;right:0!important;top:19%!important;height:62%!important;'+
+'justify-content:center!important;padding:0!important;z-index:1200!important}'+
+'#cutin.tut42weather #cutImg{max-height:78%!important;max-width:100%!important;object-fit:contain!important}'+
+/* 守護神預告橫額置中 */
+'#tut47Tele{left:0!important;right:0!important;top:19%!important;height:62%!important;z-index:1250!important}'+
+'#tut47Tele img.teleFg{right:6cqw!important;top:2%!important;height:92%!important;max-width:52%!important;object-fit:contain!important}'+
+'#tut47Tele .teleBgImg{right:-2cqw!important;top:-10%!important;height:120%!important;object-fit:contain!important}'+
+'#tut47Tele .telePlate{left:3cqw!important;bottom:10%!important;max-width:56cqw!important}'+
+/* wait-for-click 下一步掣: 高亮, 手機可撳 */
+'#tut61Next{position:fixed;left:50%;bottom:9vh;transform:translateX(-50%);z-index:1300;'+
+'display:none;font-size:max(17px,3vh);font-weight:1000;padding:1.4vh 4.5vw;min-height:52px;'+
+'border-radius:999px;border:3px solid #ffd34d;cursor:pointer;touch-action:manipulation;'+
+'background:linear-gradient(180deg,#ffb03a,#e05a2b 60%,#b9382c);color:#fff6df;'+
+'box-shadow:0 0 0 4px rgba(255,211,77,.55),0 14px 36px rgba(0,0,0,.5);'+
+'animation:tut61Pulse 1s ease-in-out infinite}'+
+'@keyframes tut61Pulse{50%{box-shadow:0 0 0 10px rgba(255,211,77,.25),0 14px 36px rgba(0,0,0,.5)}}'+
+'.tut61wait{outline:4px solid #ffd34d!important;outline-offset:2px!important;'+
+'box-shadow:0 0 24px rgba(255,180,60,.95)!important}'+
+/* 天氣 active 即時高亮 */
+'.hudW.tut61active{outline:4px solid #fff6df!important;'+
+'box-shadow:0 0 0 3px #c88a2b,0 0 26px rgba(255,211,77,1)!important}'+
+/* 5: 自組隊熾陽暖金風 (只限 free step6, 唔郁教學排陣) */
+'body.tut61free #leftPanel,body.tut61free #bonds,body.tut61free #bottomBar{'+
+'background:linear-gradient(180deg,#fff6df,#f7dfae)!important;'+
+'border:3px solid #c88a2b!important;border-radius:18px!important;'+
+'box-shadow:0 10px 30px rgba(122,60,10,.35),inset 0 1px 0 #fff!important}'+
+'body.tut61free #leftPanel h3,body.tut61free #bonds h3{color:#7a3410!important}'+
+'body.tut61free .cell{background:rgba(255,246,223,.88)!important;border-color:#c88a2b!important}'+
+'body.tut61free .grandSlot{background:rgba(255,225,160,.9)!important}'+
+'body.tut61free .icon .nmBar{background:#fff1d2!important;color:#5c2d08!important;'+
+'font-weight:1000!important}'+
+'body.tut61free .bond.on{background:#ffe9b8!important;border-color:#e05a2b!important}'+
+/* 未齊圖: 圖載入失敗仍有名牌+暖底可讀, 唔好空白格 */
+'.icon.missing61 .icImg{background:linear-gradient(160deg,#ffb03a,#b9382c)!important}'+
+'.icon.missing61 .icImg img{opacity:.18!important}'+
+'.icon.missing61 .nmBar{background:#7a2410!important;color:#fff6df!important}'+
+'#tut60GuideBar{pointer-events:auto!important;cursor:pointer}'+'#tut61AckHint{display:none;margin-top:6px;background:#ffb03a;color:#3a1c00;'+'font-weight:1000;border-radius:999px;padding:3px 12px;font-size:max(11px,1.8cqh)}'+'@media (max-height:500px){#tut61Next{bottom:5vh;font-size:16px;min-height:48px;padding:10px 28px}'+
+'#tut49Cutin .name{font-size:18px!important;bottom:7vh!important}'+
+'#tut49Cutin .sub{font-size:12px!important;bottom:2vh!important}}';
+document.head.appendChild(style61);
+var next61=document.createElement('button');
+next61.id='tut61Next';next61.type='button';next61.textContent='下一步 ▶';
+document.body.appendChild(next61);
+var ackHint61=document.createElement('div');ackHint61.id='tut61AckHint';
+ackHint61.textContent='撳指示條繼續 ▶';
+var guideBar61=document.getElementById('tut60GuideBar');
+if(guideBar61)guideBar61.appendChild(ackHint61);
+function releaseAck61(how){
+  if(!S61.ack)return;
+  S61.waitLog.push('ackRelease:step'+S61.ack.step+' '+how+' waited'+
+    Math.round((Date.now()-S61.ack.at)/100)/10+'s');
+  log('ackRelease:step'+S61.ack.step+' '+how);
+  S61.ack=null;ackHint61.style.display='none';
+  if(guideBar61)guideBar61.classList.remove('tut61wait');
+}
+if(guideBar61)guideBar61.addEventListener('click',function(e){
+  if(S61.tele){e.preventDefault();e.stopPropagation();next61.click();return}
+  if(S61.ack){e.preventDefault();e.stopPropagation();releaseAck61('guideBar')}
+},true);
+
+function battleVisible61(){
+  var b=document.getElementById('battle');
+  return !!(b&&getComputedStyle(b).display!=='none');
+}
+function ensureBg61(){
+  try{
+    if(typeof CV==='undefined')return;
+    CV.bgImgs=CV.bgImgs||{};
+    var big=window.__WEATHER_BIG||{};
+    ['熾陽','甘霖','月霧'].forEach(function(w){
+      var im=CV.bgImgs[w];
+      if((!im||(im.complete&&!im.naturalWidth))&&big[w]&&typeof cvImg==='function'){
+        CV.bgImgs[w]=cvImg(big[w]);
+        if(S61.bgFallback.indexOf(w)<0){S61.bgFallback.push(w);log('bgFallback:'+w)}
+      }
+    });
+    if(!CV.bgImg&&CV.bgImgs[S61.activeWeather])CV.bgImg=CV.bgImgs[S61.activeWeather];
+  }catch(_){}
+}
+function syncActive61(w){
+  S61.activeWeather=w;
+  document.querySelectorAll('.hudW').forEach(function(b){
+    b.classList.toggle('activeWeather',b.dataset.w===w);
+    b.classList.toggle('tut61active',b.dataset.w===w);
+  });
+  document.querySelectorAll('.wCard,.wBtn').forEach(function(b){
+    if(b.dataset&&b.dataset.w)b.classList.toggle('on',b.dataset.w===w);
+  });
+}
+
+/* ---------- 1+3: 天氣即時 active/背景/色調 + 橫額停戰 ---------- */
+var prevSetWeather61=setWeather;
+setWeather=function(w){
+  var r=prevSetWeather61(w);
+  try{
+    syncActive61(w);
+    if(typeof CV!=='undefined'){
+      CV.weather=w; /* active 即時更新, 唔等 crossfade 完 */
+      ensureBg61();
+      if(CV.bgImgs&&CV.bgImgs[w])CV.bgImg=CV.bgImgs[w];
+      /* 背景即時換: crossfade 起點改做新天氣, sweep 保留;
+         aura/轉場效果仍跟原 pr>=.5 結算, 數值時機不變 */
+      if(CV.trans&&CV.trans.to===w)CV.trans.from=w;
+      if(typeof spawnAmbient==='function'&&battleVisible61()){
+        spawnAmbient(w);
+        if(CV.ambient&&CV.ambient.length>8)CV.ambient=CV.ambient.slice(-8);
+      }
+    }
+    S61.weatherAt=Date.now();
+    log('weatherActive:'+w);
+    var box=document.getElementById('tut49Cutin');
+    if(box&&getComputedStyle(box).display!=='none'&&battleVisible61()){
+      S61.cut={kind:'weather:'+w,at:Date.now(),until:Date.now()+1100};
+      if(typeof CV!=='undefined')CV.paused=true;
+      log('weatherCutinHold:'+w);
+    }
+    if(battleVisible61()&&typeof cvDraw==='function')cvDraw(); /* 強制重繪 */
+  }catch(err){log('setWeather61Err:'+String(err).slice(0,100))}
+  return r;
+};
+/* 非熾陽大技橫額同樣停戰 hold; 熾陽天火/烈焰/出征跟 tut60b 定版 */
+var prevGrandUlt61=grandUlt;
+grandUlt=function(name,sub,cb){
+  var r=prevGrandUlt61(name,sub,cb);
+  try{
+    if(name==='天火降臨')log('sunUltVerticalRight:keep');
+    else{
+      var box=document.getElementById('tut49Cutin');
+      if(box&&getComputedStyle(box).display!=='none'&&battleVisible61()){
+        S61.cut={kind:'ult:'+name,at:Date.now(),until:Date.now()+1150};
+        if(typeof CV!=='undefined')CV.paused=true;
+        log('ultCutinHold:'+name);
+      }
+    }
+  }catch(_){}
+  return r;
+};
+
+/* ---------- 4: wait-for-click gate ---------- */
+function promptGate61(){
+  if(typeof step==='undefined'||typeof free==='undefined')return null;
+  if(free||!battleVisible61())return null;
+  return PROMPT61.hasOwnProperty(step)?step:null;
+}
+function syncGate61(){
+  var g=promptGate61();
+  if(g!==S61.gateStep){
+    if(S61.gateStep!==null)
+      S61.waitLog.push('promptRelease:step'+S61.gateStep+' waited'+
+        Math.round((Date.now()-S61.gateSince)/100)/10+'s');
+    S61.gateStep=g;S61.gateSince=Date.now();
+    if(g!==null){S61.waitLog.push('promptWait:step'+g);log('promptWait:step'+g)}
+  }
+  document.querySelectorAll('.tut61wait').forEach(function(el){
+    el.classList.remove('tut61wait')});
+  if(g!==null&&PROMPT61[g]){
+    var t=document.querySelector(PROMPT61[g]);
+    if(t)t.classList.add('tut61wait');
+  }
+  return g;
+}
+/* 守護神預告: 停住等撳下一步 */
+function teleTick61(){
+  var tele=document.getElementById('tut47Tele');
+  if(!tele)return;
+  var visible=getComputedStyle(tele).display!=='none';
+  if(visible&&!S61.tele&&battleVisible61()&&
+     typeof step!=='undefined'&&(step===40||step===55)){
+    S61.tele={step:step,at:Date.now(),divine:(typeof divine!=='undefined'?divine:0),
+      hp:{},guide:(document.getElementById('guide')||{}).innerHTML||''};
+    (typeof CV!=='undefined'?(CV.ents||[]):[]).forEach(function(e){
+      S61.tele.hp[e.id+':'+e.pid]=e.hp});
+    /* 取消 tut47 自動淡出動畫, 靜止等撳 */
+    tele.querySelectorAll('*').forEach(function(el){
+      if(el.getAnimations)el.getAnimations().forEach(function(a){a.cancel()});
+      el.style.opacity='1';el.style.transform='none';
+    });
+    var bar=tele.querySelector('.bar i');
+    if(bar)bar.style.transform='scaleX(1)';
+    next61.style.display='block';
+    S61.waitLog.push('teleWait:step'+step);log('teleWait:step'+step);
+  }
+  if(S61.tele){
+    /* 期間鎖 HP/神力/step, 唔俾 wall timer 偷步爆發/入下一步 */
+    if(tele.style.display==='none')tele.style.display='block';
+    if(typeof step!=='undefined'&&step!==S61.tele.step)step=S61.tele.step;
+    if(typeof divine!=='undefined'&&divine>S61.tele.divine&&
+       typeof setDivine==='function')setDivine(S61.tele.divine);
+    (typeof CV!=='undefined'?(CV.ents||[]):[]).forEach(function(e){
+      var k=e.id+':'+e.pid;
+      if(S61.tele.hp[k]!==undefined)e.hp=S61.tele.hp[k];
+    });
+    if(typeof CV!=='undefined')CV.shake=0;
+    var gd=document.getElementById('guide');
+    if(gd&&S61.tele.guide&&gd.innerHTML!==S61.tele.guide&&
+       /爆發！全隊受重擊/.test(gd.textContent))gd.innerHTML=S61.tele.guide;
+  }
+}
+next61.addEventListener('click',function(e){
+  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+  if(!S61.tele)return;
+  var waited=Math.round((Date.now()-S61.tele.at)/100)/10;
+  S61.waitLog.push('teleRelease:step'+S61.tele.step+' waited'+waited+'s');
+  log('teleRelease:step'+S61.tele.step+' waited'+waited+'s');
+  if(S61.tele.step===40)S61.postTeleCapUntil=Date.now()+3200;
+  S61.tele=null;
+  var tele=document.getElementById('tut47Tele');
+  if(tele)tele.style.display='none';
+  next61.style.display='none';
+  if(typeof CV!=='undefined')CV.last=performance.now();
+},true);
+/* gate 期間吞其他點擊 (預告等下一步; 天氣橫額期間唔俾誤撳戰場/HUD) */
+window.addEventListener('click',function(e){
+  try{
+    if(e.target===next61)return;
+    if(S61.tele){
+      e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();return;
+    }
+    if(S61.cut&&Date.now()<S61.cut.until){
+      var t=e.target;
+      if(t&&(t.id==='cvBattle'||(t.closest&&t.closest('#hud')))){
+        e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+      }
+    }
+  }catch(_){}
+},true);
+/* cut-in hold watchdog: CV.paused 時 cvLoop 唔行, 要用 interval */
+function cutTick61(){
+  if(!S61.cut)return;
+  var box=document.getElementById('tut49Cutin');
+  var now=Date.now();
+  if(now<S61.cut.until){
+    if(typeof CV!=='undefined')CV.paused=true;
+    if(box&&getComputedStyle(box).display==='none'&&now-S61.cut.at<1000){
+      /* tut60 0.7s 側邊卡 timeout 唔適用橫版定版: 重新顯示到夠1s */
+      box.style.display='flex';box.style.opacity='1';
+      box.querySelectorAll('*').forEach(function(el){
+        if(el.getAnimations)el.getAnimations().forEach(function(a){a.cancel()});
+        el.style.opacity='1';
+      });
+      log('cutinReShow:'+S61.cut.kind);
+    }
+    return;
+  }
+  var held=Math.round((now-S61.cut.at)/100)/10;
+  if(box&&getComputedStyle(box).display!=='none'){
+    box.style.transition='opacity .18s';box.style.opacity='0';
+    setTimeout(function(){box.style.display='none';box.style.opacity='1';
+      box.style.transition=''},190);
+  }
+  if(typeof CV!=='undefined'){CV.paused=false;CV.last=performance.now()}
+  S61.waitLog.push('cutRelease:'+S61.cut.kind+' held'+held+'s');
+  log('cutRelease:'+S61.cut.kind+' held'+held+'s');
+  S61.cut=null;
+}
+setInterval(function(){
+  try{teleTick61();cutTick61();syncGate61();
+    /* Gemini waitClick 45/54: 指示節點停住等撳指示條 (42 用守護神,
+       40/55 用預告下一步掣, 自由戰唔啟用) */
+    if(typeof step!=='undefined'&&step!==S61.lastStep61){
+      S61.lastStep61=step;
+      if(S61.ack&&step!==S61.ack.step)releaseAck61('stepChange');
+      if((step===45||step===54)&&!(typeof free!=='undefined'&&free)&&
+         battleVisible61()&&!S61.ack){
+        S61.ack={step:step,at:Date.now()};
+        ackHint61.style.display='inline-block';
+        if(guideBar61)guideBar61.classList.add('tut61wait');
+        S61.waitLog.push('ackWait:step'+step);log('ackWait:step'+step);
+      }
+    }
+    var freeOn=(typeof free!=='undefined'&&free&&typeof step!=='undefined'&&step===6);
+    if(freeOn!==S61.freeStyle){S61.freeStyle=freeOn;
+      document.body.classList.toggle('tut61free',freeOn);
+      if(freeOn)log('freeSunStyle:on')}
+    if(freeOn)syncActive61(S61.activeWeather);
+  }catch(_){}
+},60);
+/* 未齊圖掃描 */
+setInterval(function(){
+  try{
+    document.querySelectorAll('#formation .icon').forEach(function(ic){
+      var im=ic.querySelector('img');
+      if(im&&im.complete&&!im.naturalWidth)ic.classList.add('missing61');
+      else if(im&&im.naturalWidth)ic.classList.remove('missing61');
+    });
+  }catch(_){}
+},700);
+document.addEventListener('error',function(e){
+  var t=e.target;
+  if(t&&t.tagName==='IMG'){
+    var ic=t.closest&&t.closest('.icon');
+    if(ic)ic.classList.add('missing61');
+  }
+},true);
+
+/* ---------- 1+2: update (worldDt / 阻尼 / 死敵 / 投射物快照) ---------- */
+var prevUpdate61=cvUpdate;
+cvUpdate=function(dt){
+  var gate=syncGate61();
+  var worldDt=(gate!==null||S61.tele||S61.ack)?0:dt;
+  var r=prevUpdate61(worldDt);
+  try{
+    if(typeof CV==='undefined')return r;
+    ensureBg61();
+    if(S61.tele&&typeof divine!=='undefined'&&divine!==S61.tele.divine&&
+       typeof setDivine==='function')setDivine(S61.tele.divine);
+    if(!S61.tele&&Date.now()<S61.postTeleCapUntil&&
+       typeof divine!=='undefined'&&divine>24&&typeof setDivine==='function')
+      setDivine(24); /* 預告後俾返爆發+儲神力節奏, 唔即跳41 */
+    if(CV.ambient)CV.ambient.forEach(function(a){
+      if(a.r>42)a.r=42; /* 月霧霧圈唔好大到似殘影 */});
+    /* 緬因風波快照: 生成後第一幀鎖死起終點 */
+    var maine=window.__maine59;
+    if(maine&&maine.projectiles)maine.projectiles.forEach(function(p){
+      if(!p.__snap61){
+        p.__snap61=1;
+        if(p.tx===undefined){ /* 底層 patch 未覆蓋時後備快照 */
+          p.sx=p.x;p.sy=p.y;
+          p.tx=p.target?p.target.x:p.x;
+          p.ty=p.target?(p.target.y-84):p.y;
+        }
+        S61.projSnap++;log('projSnapshot:maine->'+
+          (p.target?p.target.pid:'?')+' tx'+Math.round(p.tx));
+      }
+    });
+    /* Gemini 通用夾持: 其他投射物陣列逐個鎖定 (fx43/毛球/隕石本身已快照) */
+    [CV.fx43,CV.yarnBalls,CV.skyFire,CV.projs,CV.projectiles].forEach(function(arr){
+      if(!Array.isArray(arr))return;
+      arr.forEach(function(p){
+        if(!p||p.__locked61)return;p.__locked61=true;
+        if(p.sx===undefined){p.sx=p.x;p.sy=p.y}
+        if(p.tx===undefined&&p.target){p.tx=p.target.x;p.ty=p.target.y}
+      });
+    });
+    var k=1-Math.exp(-12*Math.max(0,dt));
+    (CV.ents||[]).forEach(function(e){
+      /* 死敵即清集火/目標 */
+      e.alive61=e.hp>0;
+      if(!e.alive61){
+        if(CV.focusId===e.id){
+          CV.focusId=null;
+          var mark=document.getElementById('focusMark');
+          if(mark)mark.style.display='none';
+          var key=e.id+':'+e.pid;
+          if(S61.deadCleared.indexOf(key)<0){
+            S61.deadCleared.push(key);log('deadFocusCleared:'+key)}
+        }
+        return;
+      }
+      if(e.target&&e.target.hp<=0&&e.state!=='attack')e.target=null;
+      if(e.d57===undefined)return;
+      /* 邏輯格 -> home 像素 (FIELD58: x0=140 dx=150 y0=300 dy=132);
+         衝刺/擊飛 offset 唔平滑, 打完 offset 歸零即 lerp 返攻擊前格 */
+      var bx=140+e.d57*150,by=300+e.l57*132;
+      var ox=e.x-bx,oy=e.y-by;
+      if(e.__rx61===undefined||Math.hypot(bx-e.__rx61,by-e.__ry61)>280){
+        e.__rx61=bx;e.__ry61=by; /* 入場/回合重置/衝鋒落點: 吸附唔飛越全場 */
+      }else{
+        e.__rx61+=(bx-e.__rx61)*k;
+        e.__ry61+=(by-e.__ry61)*k;
+        if(Math.abs(bx-e.__rx61)<0.5)e.__rx61=bx;
+        if(Math.abs(by-e.__ry61)<0.5)e.__ry61=by;
+      }
+      var lag=Math.hypot(bx-e.__rx61,by-e.__ry61);
+      if(lag>S61.maxLag)S61.maxLag=lag;
+      e.x=e.__rx61+ox;e.y=e.__ry61+oy;e.homeY=e.__ry61;
+      if(e.__prevState61==='attack'&&e.state!=='attack'&&e.r57<=2)
+        log('meleeReturnHome:'+e.pid+' lag'+lag.toFixed(1));
+      e.__prevState61=e.state;
+    });
+  }catch(err){window.__tut61err=String(err&&err.stack||err)}
+  return r;
+};
+
+/* ---------- 1: renderFrame clearRect + 色調 + 投射物快照繪製 ---------- */
+var prevDraw61=cvDraw;
+cvDraw=function(){
+  var c=(typeof CV!=='undefined')&&CV.ctx;
+  if(!c)return prevDraw61();
+  try{
+    c.setTransform(1,0,0,1,0,0);
+    c.globalAlpha=1;c.globalCompositeOperation='source-over';
+    if(c.filter)c.filter='none';
+    c.clearRect(0,0,1920,1080); /* 每幀清畫布, 唔留殘影 */
+    ensureBg61();
+    if(CV.trans)CV.trans.from=CV.trans.to; /* 背景即時新天氣 */
+  }catch(_){}
+  /* 緬因投射物繪製時換快照目標, 結算仍用真 target */
+  var swapped=[];
+  try{
+    var maine=window.__maine59;
+    if(maine&&maine.projectiles)maine.projectiles.forEach(function(p){
+      if(p.__snap61&&p.target){
+        swapped.push([p,p.target]);
+        p.target={x:p.tx,y:p.ty+84,hp:p.target.hp,pid:p.target.pid};
+      }
+    });
+  }catch(_){}
+  var r;
+  try{r=prevDraw61()}finally{
+    swapped.forEach(function(pair){pair[0].target=pair[1]});
+  }
+  try{
+    if(battleVisible61()){
+      var tint=TINT61[S61.activeWeather];
+      if(tint){
+        c.save();c.setTransform(1,0,0,1,0,0);
+        c.globalAlpha=1;c.fillStyle=tint;
+        c.fillRect(0,0,1920,1080);c.restore();
+      }
+    }
+  }catch(_){}
+  return r;
+};
+syncActive61(S61.activeWeather);
+log('tut61-ready');
+})();
+</script>
+
+<script>
+/* ===== tut62 (Lam 2027-01-02 睇 tut61 03-guardian-tele-wait 後定) =====
+   守護神大技預告介面優化, 只改版面, 唔改數值/流程:
+   - 左方直接大字警告「守護神大技」, 下面寫效果
+     (效果文字沿用現有預告 small 原文, 只將「・」分行, 唔自創數值)
+   - 右邊一張大立牌 (現有守護神/柴犬大將軍立牌 teleFg, 完整唔裁切:
+     去走模糊重影 teleBgImg 同羽化 mask)
+   - 停戰等撳下一步邏輯保留 tut61 wait-for-click (step40/55, HP/神力/step 鎖定)
+   - 版面乾淨: 去進度 bar、去斜牌框; 預告區 top13% height67% (止於 80%),
+     下一步掣 (bottom9vh, z1300) 唔被遮. */
+(function(){
+'use strict';
+var log62=[];window.__tut62log=log62;
+function log(x){log62.push(x);if(log62.length>100)log62.shift()}
+var style62=document.createElement('style');
+style62.textContent=
+'#tut47Tele{top:13%!important;height:67%!important;overflow:visible!important;'+
+'-webkit-mask-image:none!important;mask-image:none!important}'+
+'#tut47Tele .teleBg{background:linear-gradient(90deg,rgba(40,6,4,.84) 0%,'+
+'rgba(84,18,8,.58) 42%,rgba(84,18,8,.12) 68%,transparent 82%)!important;'+
+'-webkit-mask-image:linear-gradient(to bottom,transparent,#000 14%,#000 86%,transparent)!important;'+
+'mask-image:linear-gradient(to bottom,transparent,#000 14%,#000 86%,transparent)!important}'+
+/* 右邊一張大立牌, 完整唔裁切 (去重影 + 去羽化 mask) */
+'#tut47Tele .teleBgImg{display:none!important}'+
+'#tut47Tele img.teleFg{right:3.5cqw!important;top:0!important;height:100%!important;'+
+'max-width:44%!important;object-fit:contain!important;'+
+'-webkit-mask-image:none!important;mask-image:none!important;'+
+'filter:drop-shadow(0 18px 34px rgba(0,0,0,.65))!important}'+
+/* 左方直接大字警告 + 效果, 無牌框 */
+'#tut47Tele .telePlate{left:4cqw!important;top:15%!important;bottom:auto!important;'+
+'max-width:55cqw!important;transform:none!important;background:transparent!important;'+
+'border:none!important;box-shadow:none!important;padding:0!important}'+
+'#tut47Tele .telePlate b{display:block!important;white-space:nowrap!important;'+
+'font-size:max(36px,11.5cqh)!important;font-weight:1000!important;letter-spacing:.04em!important;'+
+'line-height:1.15!important;color:#fff6df!important;'+
+'text-shadow:3px 3px 0 #b9382c,-2px -2px 0 rgba(122,36,16,.9),0 8px 30px rgba(0,0,0,.7)!important}'+
+'#tut47Tele .telePlate b .warn62{color:#ffd34d!important;'+
+'text-shadow:3px 3px 0 #b9382c,0 8px 30px rgba(0,0,0,.7)!important}'+
+'#tut47Tele .telePlate small{display:block!important;width:fit-content!important;'+
+'max-width:52cqw!important;margin-top:2.4cqh!important;'+
+'font-size:max(15px,3.6cqh)!important;line-height:1.55!important;font-weight:900!important;'+
+'color:#ffe9b8!important;background:rgba(30,10,6,.70)!important;'+
+'border-left:6px solid #ff5a3c!important;border-radius:12px!important;'+
+'padding:1.6cqh 1.6cqw!important;text-shadow:none!important}'+
+'#tut47Tele .bar{display:none!important}'+
+'@media (max-height:500px){'+
+'#tut47Tele .telePlate{top:9%!important}'+
+'#tut47Tele .telePlate b{font-size:max(30px,11cqh)!important}'+
+'#tut47Tele .telePlate small{font-size:max(13px,3.4cqh)!important;margin-top:1.6cqh!important}}';
+document.head.appendChild(style62);
+/* 標題改大字「守護神大技」; 效果沿用原文只分行 (showTele47 每次重寫
+   small 原文, 所以逐幀檢查、冪等改寫) */
+function syncTele62(){
+  var tele=document.getElementById('tut47Tele');
+  if(!tele)return;
+  /* 防閃爍: tut47 teleUntil 到期 hideTele47, tut61 gate 60ms 後先 re-show;
+     等撳期間 (下一步掣顯示中) 直接保持預告顯示 */
+  var nxt=document.getElementById('tut61Next');
+  if(nxt&&getComputedStyle(nxt).display!=='none'&&tele.style.display==='none')
+    tele.style.display='block';
+  if(getComputedStyle(tele).display==='none')return;
+  var b=tele.querySelector('.telePlate b');
+  if(b&&b.textContent!=='⚠ 守護神大技'){
+    b.innerHTML='<span class="warn62">⚠</span> 守護神大技';
+    log('teleTitle62');
+  }
+  var sm=tele.querySelector('.telePlate small');
+  if(sm&&sm.textContent.indexOf('・')>=0){
+    sm.innerHTML=sm.textContent.split('・').join('<br>');
+    log('teleEffect62:'+sm.textContent.replace(/\n/g,'/'));
+  }
+}
+setInterval(syncTele62,40);
+window.__tut62={state:function(){
+  var tele=document.getElementById('tut47Tele');
+  var next=document.getElementById('tut61Next');
+  function rect(el){if(!el)return null;var r=el.getBoundingClientRect();
+    return{display:getComputedStyle(el).display,x:Math.round(r.x),y:Math.round(r.y),
+      w:Math.round(r.width),h:Math.round(r.height),
+      right:Math.round(r.right),bottom:Math.round(r.bottom)}}
+  var b=tele?tele.querySelector('.telePlate b'):null;
+  var sm=tele?tele.querySelector('.telePlate small'):null;
+  var fg=tele?tele.querySelector('img.teleFg'):null;
+  var bg=tele?tele.querySelector('.teleBgImg'):null;
+  var plate=tele?tele.querySelector('.telePlate'):null;
+  var nr=rect(next),pr=rect(plate),fr=rect(fg);
+  function overlap(a,c){return !!(a&&c&&a.x<c.right&&c.x<a.right&&a.y<c.bottom&&c.y<a.bottom)}
+  return{step:(typeof step!=='undefined'?step:null),
+    tele:rect(tele),plate:pr,title:b?b.textContent:null,
+    titleFontPx:b?Math.round(parseFloat(getComputedStyle(b).fontSize)):null,
+    effect:sm?sm.innerText:null,
+    effectFontPx:sm?Math.round(parseFloat(getComputedStyle(sm).fontSize)):null,
+    fg:fr,fgNatural:fg?fg.naturalWidth+'x'+fg.naturalHeight:null,
+    bgImgDisplay:bg?getComputedStyle(bg).display:null,
+    next:nr,plateOverlapsNext:overlap(pr,nr),fgOverlapsNext:overlap(fr,nr),
+    gate:(window.__tut61?window.__tut61.state().gate:null),
+    log:log62.slice(-10)}}};
+log('tut62-ready');
 })();
 </script>
 
