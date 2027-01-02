@@ -1627,7 +1627,7 @@ const ENEMY_DEF={
  '柴犬大將軍':['shiba',1],'鬆獅重盾':['chow',1],'邊牧斥候':['border',3],'柯基短腿將':['corgi',1],
  '二哈狂將':['husky',1],'貴婦軍師':['poodle',4],'臘腸射手':['dachshund',4],'金毛盾衛':['golden',1]};
 const ROUND_POS={
- 1:[['二哈狂將',7,4],['二哈狂將',7,15],['臘腸射手',3,9.5]], /* tut54 R1 per formal sheet */
+ 1:[['鬆獅重盾',7,4],['金毛盾衛',7,9.5],['鬆獅重盾',7,15]], /* tut55 R1: front 3 box dogs, no back row (Lam 2027-01-02) */
  2:[['柴犬大將軍',8,9],['二哈狂將',6,4],['二哈狂將',6,15],['臘腸射手',3,4],['臘腸射手',3,15]],
  3:[['柴犬大將軍',8,9],['鬆獅重盾',6,4],['二哈狂將',6,9],['鬆獅重盾',6,15],['柯基短腿將',3,4],['柯基短腿將',3,9],['柯基短腿將',3,15]]};
 CV.cols=30;CV.rows=20;CV.combatActive=false;CV.focusId=null;CV.grandSide='top';CV.grandActiveCd=0;
@@ -7067,8 +7067,7 @@ showDetail=function(g){
         '<div class="skillCard"><b>定位</b> '+esc54(d.role)+'</div>'+
         bar('生命',d.hp,2000)+bar('物攻',d.patk,160)+bar('魔攻',d.matk,160)+
         bar('物防',d.pdef,110)+bar('魔防',d.mdef,110)+
-        '<div class="statRow"><span>攻速</span><div></div><span>'+(d.atkSpeed==null?'未定':d.atkSpeed+'秒/次')+'</span></div>'+
-        '<div class="statRow"><span>專屬特性</span><div></div><span>未定</span></div>';
+        '<div class="statRow"><span>攻速</span><div></div><span>'+(d.atkSpeed==null?'未定':d.atkSpeed+'秒/次')+'</span></div>';
       document.getElementById('dSkills').innerHTML=
         '<div class="skillCard"><b>技能1 '+esc54(d.skill1.name)+'</b><br>'+esc54(d.skill1.desc)+'</div>'+
         '<div class="skillCard"><b>技能2 '+esc54(d.skill2.name)+'</b><br>'+esc54(d.skill2.desc)+'</div>';
@@ -7079,10 +7078,9 @@ showDetail=function(g){
           '<figure><img src="'+COW54.wide+'" style="width:100%;aspect-ratio:3/2;object-fit:cover"><figcaption>奶牛狂將</figcaption></figure>';
       }
     }else if(gd){
-      document.getElementById('dChips').innerHTML='<span>三大將軍</span><span>'+esc54(g.aff)+'適性</span><span>站位效果 未定</span>';
+      document.getElementById('dChips').innerHTML='<span>三大將軍</span><span>'+esc54(g.aff)+'適性</span>';
       document.getElementById('dStats').innerHTML=
-        '<div class="skillCard"><b>定位</b> 將軍帶隊出征，企後面指揮放技，唔直接落場捱打</div>'+
-        '<div class="skillCard"><b>站位效果</b> 未定（正式表未有逐個將軍站位效果）</div>';
+        '<div class="skillCard"><b>定位</b> 將軍帶隊出征，可企9格外圍前／後／左／右，企位冇加成，唔直接落場捱打</div>';
       document.getElementById('dSkills').innerHTML=
         '<div class="skillCard"><b>光環</b><br>'+esc54(gd.aura)+'</div>'+
         '<div class="skillCard"><b>主動</b><br>'+esc54(gd.active)+'</div>'+
