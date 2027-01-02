@@ -1628,8 +1628,8 @@ const ENEMY_DEF={
  '二哈狂將':['husky',1],'貴婦軍師':['poodle',4],'臘腸射手':['dachshund',4],'金毛盾衛':['golden',1]};
 const ROUND_POS={
  1:[['鬆獅重盾',7,4],['金毛盾衛',7,9.5],['鬆獅重盾',7,15]], /* tut55 R1: front 3 box dogs, no back row (Lam 2027-01-02) */
- 2:[['柴犬大將軍',8,9],['二哈狂將',6,4],['二哈狂將',6,15],['臘腸射手',3,4],['臘腸射手',3,15]],
- 3:[['柴犬大將軍',8,9],['鬆獅重盾',6,4],['二哈狂將',6,9],['鬆獅重盾',6,15],['柯基短腿將',3,4],['柯基短腿將',3,9],['柯基短腿將',3,15]]};
+ 2:[['柴犬大將軍',8,9],['鬆獅重盾',6,4],['金毛盾衛',6,15],['邊牧斥候',3,9]], /* tut56 R2 B版 (Lam 2027-01-02) */
+ 3:[['柴犬大將軍',8,9],['二哈狂將',6,9],['貴婦軍師',3,4],['柯基短腿將',3,15]]}; /* tut56 R3 B版 (Lam 2027-01-02) */
 CV.cols=30;CV.rows=20;CV.combatActive=false;CV.focusId=null;CV.grandSide='top';CV.grandActiveCd=0;
 /* rectangular board: x 0..29 (enemy left -> ally right), y 0..19 */
 grid45=function(gx,gy){const sc=.84+Math.max(0,Math.min(19,gy))/19*.26;return{x:960+(90+gx*58-960)*sc,y:168+gy*40}}; /* tut44 */ /* tut31 slight camera tilt perspective */
